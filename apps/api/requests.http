@@ -1,0 +1,193 @@
+### RouteKart API: sample calls for the VS Code "REST Client" extension (humao.rest-client).
+### Run them top to bottom with "Send Request". Later requests read tokens and ids from
+### earlier responses, so run register (or login), create rider and create order first.
+### Change the phone numbers if they are already registered in your database.
+### Money is in paise: 3000 = ₹30.00.
+
+@baseUrl = http://localhost:4000
+@ownerPhone = 9000000001
+@ownerPassword = owner-pass-123
+@riderPhone = 9000000002
+
+### 0. Health
+GET {{baseUrl}}/health
+
+### 1. Register a business + owner (one transaction)
+# @name register
+POST {{baseUrl}}/auth/register-business
+Content-Type: application/json
+
+{
+  "business": {
+    "name": "Sharma Medical Store",
+    "phone": "9000000099",
+    "address": "MG Road, Indore",
+    "location": { "type": "Point", "coordinates": [75.8577, 22.7196] }
+  },
+  "owner": {
+    "name": "Rakesh Sharma",
+    "phone": "{{ownerPhone}}",
+    "password": "{{ownerPassword}}"
+  }
+}
+
+### 2. Login as owner
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "phone": "{{ownerPhone}}",
+  "password": "{{ownerPassword}}"
+}
+
+@ownerToken = {{login.response.body.accessToken}}
+@ownerRefresh = {{login.response.body.refreshToken}}
+
+### 3. Create a rider (the temporaryPassword is shown only once)
+# @name createRider
+POST {{baseUrl}}/riders
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "name": "Vikram",
+  "phone": "{{riderPhone}}",
+  "vehicle": "Bike MP09 AB 1234",
+  "maxOrders": 5
+}
+
+@riderId = {{createRider.response.body.rider.id}}
+@riderTempPassword = {{createRider.response.body.temporaryPassword}}
+
+### 4. List riders
+GET {{baseUrl}}/riders
+Authorization: Bearer {{ownerToken}}
+
+### 5. Update a rider
+PATCH {{baseUrl}}/riders/{{riderId}}
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "vehicle": "Scooty MP09 XY 9876",
+  "maxOrders": 4
+}
+
+### 6. Set rider status (offline / available / busy)
+PATCH {{baseUrl}}/riders/{{riderId}}/status
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "status": "available"
+}
+
+### 7. Create an order (orderNo is RK-1001, RK-1002, ...; amount is computed)
+# @name createOrder
+POST {{baseUrl}}/orders
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "customer": {
+    "name": "Ramesh Verma",
+    "phone": "9111111111",
+    "address": "12 Vijay Nagar, Indore",
+    "location": { "type": "Point", "coordinates": [75.8937, 22.7533] }
+  },
+  "items": [
+    { "name": "Paracetamol 500mg", "qty": 2, "price": 3000 },
+    { "name": "ORS sachet", "qty": 1, "price": 2150 }
+  ],
+  "paymentMode": "COD"
+}
+
+@orderId = {{createOrder.response.body.id}}
+
+### 8. List orders (filters: status, riderId, date=YYYY-MM-DD; page, limit)
+GET {{baseUrl}}/orders?status=CREATED&page=1&limit=20
+Authorization: Bearer {{ownerToken}}
+
+### 9. Get one order
+GET {{baseUrl}}/orders/{{orderId}}
+Authorization: Bearer {{ownerToken}}
+
+### 10. Assign the order to the rider
+POST {{baseUrl}}/orders/{{orderId}}/assign
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "riderId": "{{riderId}}"
+}
+
+### 11. Login as the rider with the temporary password
+# @name riderLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "phone": "{{riderPhone}}",
+  "password": "{{riderTempPassword}}"
+}
+
+@riderToken = {{riderLogin.response.body.accessToken}}
+
+### 12. Rider: my orders for today
+GET {{baseUrl}}/me/orders
+Authorization: Bearer {{riderToken}}
+
+### 13. Rider: picked up
+POST {{baseUrl}}/orders/{{orderId}}/status
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "to": "PICKED_UP"
+}
+
+### 14. Rider: out for delivery
+POST {{baseUrl}}/orders/{{orderId}}/status
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "to": "OUT_FOR_DELIVERY"
+}
+
+### 15. Rider: delivered
+POST {{baseUrl}}/orders/{{orderId}}/status
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "to": "DELIVERED",
+  "note": "Cash collected"
+}
+
+### 16. Invalid transition: expect 409 (DELIVERED is final)
+POST {{baseUrl}}/orders/{{orderId}}/status
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "to": "CANCELLED"
+}
+
+### 17. Refresh tokens (the old refresh token stops working)
+# @name refresh
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{ownerRefresh}}"
+}
+
+### 18. Logout (revokes the refresh token from step 17)
+POST {{baseUrl}}/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.refreshToken}}"
+}
