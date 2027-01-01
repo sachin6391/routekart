@@ -8,6 +8,7 @@ import {
   setNotificationProvider,
   setNotificationQueue,
   ConsoleProvider,
+  type NotificationJob,
   type NotificationProvider,
   type OutForDeliveryJob,
 } from './notification.service';
@@ -48,7 +49,7 @@ describe('login OTP', () => {
       '012345 is your OTP to log in to Sharma Medical. ' +
         'It works for 5 minutes. Do not share it with anyone.',
     );
-    expect(jobLabel(login)).toBe('login-otp SMS to ******3210');
+    expect(jobLabel(login)).toBe('login-otp message to ******3210');
   });
 });
 
@@ -61,18 +62,23 @@ describe('maskPhone', () => {
 
 describe('sendNotification', () => {
   it('sends through the provider, and throws its error so the job retries', async () => {
-    const sent: [string, string][] = [];
+    const sent: NotificationJob[] = [];
     const provider: NotificationProvider = {
       name: 'fake',
-      send: async (to, message) => {
-        sent.push([to, message]);
+      channel: 'sms',
+      send: async (next) => {
+        sent.push(next);
       },
     };
     setNotificationProvider(provider);
     await sendNotification(job);
-    expect(sent).toEqual([['9876543210', buildOutForDeliveryMessage(job)]]);
+    expect(sent).toEqual([job]);
 
-    setNotificationProvider({ name: 'down', send: () => Promise.reject(new Error('SMS down')) });
+    setNotificationProvider({
+      name: 'down',
+      channel: 'sms',
+      send: () => Promise.reject(new Error('SMS down')),
+    });
     await expect(sendNotification(job)).rejects.toThrow('SMS down');
   });
 });

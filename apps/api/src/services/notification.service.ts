@@ -1,10 +1,11 @@
-import { LOGIN_OTP_TTL_MINUTES } from '@routekart/shared';
+import { LOGIN_OTP_TTL_MINUTES, type OtpChannel } from '@routekart/shared';
+import { env, type Env } from '../config/env';
 import { logger } from '../lib/logger';
+import { WhatsAppProvider } from './whatsapp.provider';
 
 /**
- * Customer notifications. A provider sends one text; today only ConsoleProvider exists (it
- * prints to the API log). An SMS or WhatsApp provider can replace it later without touching
- * the callers.
+ * Customer notifications. WhatsAppProvider sends them when its keys are in .env; without them
+ * ConsoleProvider prints the text to the API log.
  *
  * Messages are sent from a BullMQ job (jobs/notifications.job.ts), with retries. The job is the
  * only place the plain OTP exists: it is never stored in MongoDB, returned by the API, or logged
@@ -12,14 +13,18 @@ import { logger } from '../lib/logger';
  */
 export interface NotificationProvider {
   readonly name: string;
-  send(to: string, message: string): Promise<void>;
+  /** Where customers should look for the message. */
+  readonly channel: OtpChannel;
+  /** Throws to try again later, or PermanentNotificationError when that cannot help. */
+  send(job: NotificationJob): Promise<void>;
 }
 
 export class ConsoleProvider implements NotificationProvider {
   readonly name = 'console';
+  readonly channel = 'sms' as const;
 
-  async send(to: string, message: string): Promise<void> {
-    logger.info(`[notify:console] SMS to ${maskPhone(to)}: ${message}`);
+  async send(job: NotificationJob): Promise<void> {
+    logger.info(`[notify:console] SMS to ${maskPhone(job.to)}: ${buildMessage(job)}`);
   }
 }
 
@@ -28,7 +33,24 @@ export function maskPhone(phone: string): string {
   return phone.length <= 4 ? phone : `${'*'.repeat(phone.length - 4)}${phone.slice(-4)}`;
 }
 
-let provider: NotificationProvider = new ConsoleProvider();
+/** WhatsApp when its keys are set, else the log. */
+export function createProvider(config: Env = env): NotificationProvider {
+  const { WHATSAPP_TOKEN: token, WHATSAPP_PHONE_NUMBER_ID: phoneNumberId } = config;
+  if (!token || !phoneNumberId) return new ConsoleProvider();
+  return new WhatsAppProvider({
+    token,
+    phoneNumberId,
+    apiVersion: config.WHATSAPP_API_VERSION,
+    language: config.WHATSAPP_TEMPLATE_LANGUAGE,
+    loginTemplate: config.WHATSAPP_LOGIN_TEMPLATE,
+    deliveryOtpTemplate: config.WHATSAPP_DELIVERY_OTP_TEMPLATE,
+    onTheWayTemplate: config.WHATSAPP_ON_THE_WAY_TEMPLATE,
+  });
+}
+
+let provider: NotificationProvider = createProvider();
+
+export const notificationProvider = (): NotificationProvider => provider;
 
 export function setNotificationProvider(next: NotificationProvider): void {
   provider = next;
@@ -57,8 +79,8 @@ export type NotificationJob = OutForDeliveryJob | LoginOtpJob;
 /** Names a job in logs. Never includes the OTP. */
 export const jobLabel = (job: NotificationJob): string =>
   job.kind === 'out-for-delivery'
-    ? `${job.kind} SMS for ${job.orderNo}`
-    : `${job.kind} SMS to ${maskPhone(job.to)}`;
+    ? `${job.kind} message for ${job.orderNo}`
+    : `${job.kind} message to ${maskPhone(job.to)}`;
 
 export function buildOutForDeliveryMessage(job: OutForDeliveryJob): string {
   return (
@@ -79,7 +101,7 @@ const buildMessage = (job: NotificationJob): string =>
 
 /** Runs one job (called by the BullMQ worker). Throws so BullMQ retries. */
 export async function sendNotification(job: NotificationJob): Promise<void> {
-  await provider.send(job.to, buildMessage(job));
+  await provider.send(job);
 }
 
 // ---------- queue ----------

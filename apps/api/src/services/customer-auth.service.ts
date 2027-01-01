@@ -5,6 +5,7 @@ import {
   LOGIN_OTP_RESEND_SECONDS,
   LOGIN_OTP_TTL_MINUTES,
   type VerifyLoginOtpInput,
+  type LoginOtpSent,
 } from '@routekart/shared';
 import { randomBytes } from 'node:crypto';
 import { AppError, badRequest, notFound, unauthorized } from '../lib/errors';
@@ -12,7 +13,7 @@ import { generateLoginOtp, hashOtp, verifyOtp } from '../lib/otp';
 import { BusinessModel, CustomerModel, CustomerOtpModel, CustomerSessionModel } from '../models';
 import type { BusinessDocument } from '../models/business.model';
 import type { CustomerDocument } from '../models/customer.model';
-import { queueNotification } from './notification.service';
+import { notificationProvider, queueNotification } from './notification.service';
 import { hashToken } from './token.service';
 
 /**
@@ -87,12 +88,15 @@ export async function requestLoginOtp(
   slug: string,
   phone: string,
   now = Date.now(),
-): Promise<{ resendAfterSeconds: number }> {
+): Promise<LoginOtpSent> {
   const business = await findShop(slug);
   const otp = generateLoginOtp();
   await saveNewOtp(business.id as string, phone, await hashOtp(otp), now);
   await queueNotification({ kind: 'login-otp', to: phone, businessName: business.name, otp });
-  return { resendAfterSeconds: LOGIN_OTP_RESEND_SECONDS };
+  return {
+    resendAfterSeconds: LOGIN_OTP_RESEND_SECONDS,
+    channel: notificationProvider().channel,
+  };
 }
 
 /** Counts the attempt before comparing, so parallel guesses cannot get extra tries. */

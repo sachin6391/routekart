@@ -1,18 +1,29 @@
-import { Queue, Worker } from 'bullmq';
+import { Queue, UnrecoverableError, Worker } from 'bullmq';
 import { createRedisConnection } from '../config/redis';
 import { logger } from '../lib/logger';
 import { addWithoutBlocking } from '../lib/queue';
 import {
   jobLabel,
+  notificationProvider,
   sendNotification,
   setNotificationQueue,
   type NotificationJob,
 } from '../services/notification.service';
+import { PermanentNotificationError } from '../services/whatsapp.provider';
 
 const QUEUE = 'notifications';
 
 export interface NotificationsJob {
   close: () => Promise<void>;
+}
+
+/** Runs a job; BullMQ must not retry errors that will not go away. */
+export async function processNotification(data: NotificationJob): Promise<void> {
+  try {
+    await sendNotification(data);
+  } catch (err) {
+    throw err instanceof PermanentNotificationError ? new UnrecoverableError(err.message) : err;
+  }
 }
 
 /**
@@ -34,7 +45,7 @@ export async function startNotificationsJob(): Promise<NotificationsJob> {
     ),
   );
 
-  const worker = new Worker<NotificationJob>(QUEUE, (job) => sendNotification(job.data), {
+  const worker = new Worker<NotificationJob>(QUEUE, (job) => processNotification(job.data), {
     connection: createRedisConnection('notify-worker'),
     drainDelay: 30,
   });
@@ -44,6 +55,8 @@ export async function startNotificationsJob(): Promise<NotificationsJob> {
       `[notify] ${job ? jobLabel(job.data) : 'job'} attempt ${job?.attemptsMade ?? '?'} failed: ${err.message}`,
     ),
   );
+
+  logger.info(`[notify] sending through ${notificationProvider().name}`);
 
   return {
     close: async () => {

@@ -10,7 +10,14 @@ function isParsableUrl(value: string): boolean {
   }
 }
 
-const envSchema = z.object({
+/** An empty line in .env means "not set". */
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || undefined);
+
+const envObject = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z
@@ -45,6 +52,23 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined),
+  /**
+   * WhatsApp Cloud API, for OTPs and tracking links (docs/whatsapp.md). Optional: without the
+   * token and the number id, messages are printed to the API log.
+   */
+  WHATSAPP_TOKEN: optionalText,
+  WHATSAPP_PHONE_NUMBER_ID: optionalText.refine(
+    (v) => v === undefined || /^\d+$/.test(v),
+    'WHATSAPP_PHONE_NUMBER_ID has digits only (it is the id from Meta, not the phone number)',
+  ),
+  WHATSAPP_API_VERSION: z
+    .string()
+    .regex(/^v\d+\.\d+$/, 'WHATSAPP_API_VERSION looks like v27.0')
+    .default('v27.0'),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().trim().min(2).default('en'),
+  WHATSAPP_LOGIN_TEMPLATE: z.string().trim().min(1).default('routekart_login_otp'),
+  WHATSAPP_DELIVERY_OTP_TEMPLATE: z.string().trim().min(1).default('routekart_delivery_otp'),
+  WHATSAPP_ON_THE_WAY_TEMPLATE: z.string().trim().min(1).default('routekart_on_the_way'),
   /** Browser origins allowed by CORS, comma-separated. */
   WEB_ORIGIN: z
     .string()
@@ -56,6 +80,14 @@ const envSchema = z.object({
         .filter(Boolean),
     ),
 });
+
+export const envSchema = envObject.refine(
+  (e) => !e.WHATSAPP_TOKEN === !e.WHATSAPP_PHONE_NUMBER_ID,
+  {
+    path: ['WHATSAPP_TOKEN'],
+    message: 'Set both WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID, or neither',
+  },
+);
 
 export type Env = z.infer<typeof envSchema>;
 

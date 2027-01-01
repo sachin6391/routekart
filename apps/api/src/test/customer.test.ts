@@ -63,7 +63,7 @@ describe('GET /shop/:slug', () => {
 describe('OTP login', () => {
   it('sends a 6-digit OTP by SMS and never returns it', async () => {
     const res = await askOtp('+91 98765 43210').expect(200);
-    expect(res.body).toEqual({ resendAfterSeconds: 30 });
+    expect(res.body).toEqual({ resendAfterSeconds: 30, channel: 'sms' });
     expect(sent).toEqual([
       {
         kind: 'login-otp',

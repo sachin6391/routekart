@@ -6,6 +6,7 @@ import {
   LOGIN_OTP_RESEND_SECONDS,
   requestLoginOtpSchema,
   verifyLoginOtpSchema,
+  type OtpChannel,
   type RequestLoginOtpInput,
 } from '@routekart/shared';
 import { LoaderCircle } from 'lucide-react';
@@ -21,29 +22,35 @@ import { FormError } from './form-error';
 
 /** Two steps: phone number, then the OTP from the SMS. */
 export function CustomerLogin({ slug }: { slug: string }) {
-  const [phone, setPhone] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ phone: string; channel: OtpChannel } | null>(null);
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">{phone ? 'Enter the OTP' : 'Log in'}</CardTitle>
+        <CardTitle className="text-xl">{sent ? 'Enter the OTP' : 'Log in'}</CardTitle>
         <CardDescription>
-          {phone
-            ? `We sent a ${LOGIN_OTP_LENGTH}-digit OTP to ${phone}.`
+          {sent
+            ? `We sent a ${LOGIN_OTP_LENGTH}-digit OTP to ${sent.phone} ${sent.channel === 'whatsapp' ? 'on WhatsApp' : 'by SMS'}.`
             : 'Use the phone number you order with. We will send you an OTP.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {phone ? (
-          <OtpStep slug={slug} phone={phone} onBack={() => setPhone(null)} />
+        {sent ? (
+          <OtpStep slug={slug} phone={sent.phone} onBack={() => setSent(null)} />
         ) : (
-          <PhoneStep slug={slug} onSent={setPhone} />
+          <PhoneStep slug={slug} onSent={(phone, channel) => setSent({ phone, channel })} />
         )}
       </CardContent>
     </Card>
   );
 }
 
-function PhoneStep({ slug, onSent }: { slug: string; onSent: (phone: string) => void }) {
+function PhoneStep({
+  slug,
+  onSent,
+}: {
+  slug: string;
+  onSent: (phone: string, channel: OtpChannel) => void;
+}) {
   const { requestOtp } = useCustomerSession(slug);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -55,8 +62,8 @@ function PhoneStep({ slug, onSent }: { slug: string; onSent: (phone: string) => 
   const onSubmit = async (values: RequestLoginOtpInput) => {
     setError(null);
     try {
-      await requestOtp(values);
-      onSent(values.phone);
+      const { channel } = await requestOtp(values);
+      onSent(values.phone, channel);
     } catch (err) {
       setError(errorMessage(err));
     }

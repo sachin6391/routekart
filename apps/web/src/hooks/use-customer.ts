@@ -5,6 +5,7 @@ import {
   type CustomerOrder,
   type CustomerOrderPage,
   type CustomerProfile,
+  type LoginOtpSent,
   type PlaceOrderInput,
   type PublicProduct,
   type RequestLoginOtpInput,
@@ -93,8 +94,7 @@ export function useCustomerOrders(slug: string, page: number) {
 export function useCustomerSession(slug: string) {
   const client = useQueryClient();
   return {
-    requestOtp: (input: RequestLoginOtpInput) =>
-      shopFetch<{ resendAfterSeconds: number }>(slug, '/otp', input),
+    requestOtp: (input: RequestLoginOtpInput) => shopFetch<LoginOtpSent>(slug, '/otp', input),
     verifyOtp: async (input: VerifyLoginOtpInput) => {
       await shopFetch(slug, '/verify', input);
       await client.invalidateQueries({ queryKey: ['shop', slug] });
