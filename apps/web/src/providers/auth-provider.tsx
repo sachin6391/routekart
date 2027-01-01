@@ -56,9 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   // On page load: try the refresh cookie. If it works, we are still logged in.
-  // Not on the public tracking page: customers have no session there.
+  // Not on customer pages (tracking and shop): this is the staff session.
   useEffect(() => {
-    if (window.location.pathname.startsWith('/track/')) return;
+    if (/^\/(track|shop)\//.test(window.location.pathname)) return;
     let cancelled = false;
     (async () => {
       const token = await refreshAccessToken();

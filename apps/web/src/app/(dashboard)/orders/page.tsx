@@ -30,7 +30,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FarDeliveryBadge, NeedsAssignBadge } from '@/components/orders/proof-section';
+import {
+  CustomerOrderBadge,
+  FarDeliveryBadge,
+  NeedsAssignBadge,
+} from '@/components/orders/proof-section';
 import { useOrderEvents, useOrders, type OrderFilters } from '@/hooks/use-orders';
 import { useRiders } from '@/hooks/use-riders';
 import { formatDateTime, formatPaise } from '@/lib/format';
@@ -289,6 +293,7 @@ export default function OrdersPage() {
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <OrderStatusBadge status={order.status} />
+                        <CustomerOrderBadge order={order} />
                         <FarDeliveryBadge order={order} />
                         <NeedsAssignBadge order={order} />
                       </div>

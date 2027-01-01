@@ -27,7 +27,7 @@ const accessPayloadSchema = z.object({
   role: z.enum(ROLES),
 });
 
-function readBearerToken(req: Request): string {
+export function readBearerToken(req: Request): string {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) throw unauthorized('Missing Bearer token');
   return header.slice('Bearer '.length).trim();

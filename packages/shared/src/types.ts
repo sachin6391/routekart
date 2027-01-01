@@ -153,6 +153,8 @@ export interface Order {
   flags?: OrderFlags;
   /** Auto-assign found no rider after all its tries: someone must assign it by hand. */
   needsManualAssign?: boolean;
+  /** 'customer': placed by the customer on the shop's page. Missing when staff made it. */
+  source?: 'customer';
 }
 
 // ---------- auto-assign and routes (Phase 4) ----------

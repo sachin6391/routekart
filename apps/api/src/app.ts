@@ -7,8 +7,10 @@ import { authRouter } from './routes/auth.routes';
 import { healthRouter } from './routes/health.routes';
 import { meRouter } from './routes/me.routes';
 import { orderRouter } from './routes/order.routes';
+import { productRouter } from './routes/product.routes';
 import { riderRouter } from './routes/rider.routes';
 import { settingsRouter } from './routes/settings.routes';
+import { shopRouter } from './routes/shop.routes';
 import { trackingRouter } from './routes/tracking.routes';
 import { uploadRouter } from './routes/upload.routes';
 
@@ -32,6 +34,8 @@ export function createApp(): Express {
   app.use('/me', meRouter);
   app.use('/uploads', uploadRouter);
   app.use('/settings', settingsRouter);
+  app.use('/products', productRouter);
+  app.use('/shop', shopRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -54,7 +54,7 @@ middlewares/  auth, validation, error handling
 
 - **Money is integer paise** (₹1 = 100). `order.amount` is computed by the API from items; clients never send it.
 - **Dates for filters and "today" are IST** (`apps/api/src/lib/time.ts`).
-- **Login, refresh, logout and the public tracking lookup are the only lookups not scoped by businessId**: the phone (or token) is what identifies the business. User phones are unique across all businesses. After the tracking lookup, every query uses the order's businessId.
+- **Login, refresh, logout, the public tracking lookup and the shop lookup by slug are the only lookups not scoped by businessId**: the phone (or token, or slug) is what identifies the business. User phones are unique across all businesses. After the tracking lookup, every query uses the order's businessId.
 - **Refresh tokens** are JWTs stored as SHA-256 hashes, rotated on every refresh. Reusing an old one revokes all of that user's sessions.
 - **Status changes**: `/orders/:id/assign` is the only way into `ASSIGNED`. Riders may only set `PICKED_UP`, `OUT_FOR_DELIVERY`, `FAILED` through `/status`, and only on their own orders; they reach `DELIVERED` only through `POST /orders/:id/deliver` with proof (Phase 3B). Staff may still mark `DELIVERED` through `/status` (no proof is saved). `rider.activeOrders` goes up on assign and down when an order leaves the rider (unassign, delivered, failed, cancelled), in the same transaction.
 - **Errors** are `{ error: { code, message, details? } }`. Throw `AppError` helpers from `lib/errors.ts`; the central `errorHandler` maps zod (400), `InvalidTransitionError` (409) and duplicate keys (409).
@@ -132,6 +132,19 @@ middlewares/  auth, validation, error handling
 - **Recompute**: assign, cancel, deliver, fail and unassign queue `jobs/routes.job.ts` (BullMQ deduplication `route-<riderId>`, 30 s debounce). After saving, the API emits `rider:route` to the rider and `business:route-update` to the business (`{ riderId }`); clients refetch.
 - **Endpoints**: `GET /orders/:id/suggest-riders`, `POST /orders/:id/auto-assign`, `GET /riders/:id/route` (staff), `GET /me/route` (rider), `PATCH /settings` (owner).
 - **Clients**: web "Suggest rider" in the orders row and drawer, settings form, route line with numbered stops on the map. Rider Today tab in route order with stop numbers and ETAs; Navigate opens `google.com/maps/dir/?api=1&destination=…&travelmode=two-wheeler`. Rider screens listen to socket events through `onRiderSocketEvent`.
+
+## Customer page conventions
+
+- **Page**: `/shop/<slug>` in the web app, one per shop. Customers log in with phone + OTP and see only their own orders at that shop. Anyone can see the items; ordering needs the login.
+- **Separate from staff**: a customer is a `Customer` (unique per `businessId` + phone), never a `User` or a `Role`. Sessions are opaque random tokens stored as SHA-256 hashes (`customerSessions`, 30 days), checked by `requireCustomer`; they never work on staff endpoints, and staff JWTs never work on `/shop`.
+- **Login OTP** (`services/customer-auth.service.ts`): 6 digits, bcrypt hash only, 5 min, used once, 5 attempts (counted before comparing), one SMS per 30 s and 5 per hour per phone and shop. Job kind `login-otp`.
+- **Phones**: `customerPhoneSchema` turns any usual form into 10 digits; orders are matched with `phoneVariants`, because shops may save `+91…`.
+- **Orders**: `CustomerOrder` in `packages/shared/src/customer.ts` lists every field a customer may see. Add fields there on purpose, never return the order document.
+- **Items**: `Product` (name, description, price in paise, `available`), managed by staff at `/products` and on the web page `/items`. Orders copy name and price.
+- **Placing an order** (`placeOrderSchema`, `placeCustomerOrder`): the page sends ids, quantities, `expectedAmount` and a `requestId`. Prices come only from the items (a different total is 409 `PRICE_CHANGED`), the phone only from the session, payment is always COD. The same `requestId` returns the same order (unique index). At most 5 orders may wait per customer.
+- **Accepting**: a customer order (`source: 'customer'`) stays `CREATED`, also in auto-assign mode, until staff assign a rider (accept) or cancel it. The event `business:order-update` carries `placedByCustomer: true` once, which shows the "New order" alert.
+- **Endpoints**: `GET /shop/:slug`, `/products`, `POST /shop/:slug/login/otp`, `/login/verify`, `/logout`, `GET /shop/:slug/me`, `/orders`, `POST /shop/:slug/orders`; staff `GET/POST /products`, `PATCH/DELETE /products/:id`.
+- **Web**: the browser calls only `/api/shop/<slug>/*` (Next.js routes, `lib/server/shop-session.ts`), which keep the session in the httpOnly cookie `rk_customer` with the path of that shop. Not `apiFetch`, which is the staff session.
 
 ## Commands
 

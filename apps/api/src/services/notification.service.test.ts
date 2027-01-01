@@ -1,5 +1,7 @@
 import {
+  buildLoginOtpMessage,
   buildOutForDeliveryMessage,
+  jobLabel,
   maskPhone,
   queueNotification,
   sendNotification,
@@ -30,6 +32,23 @@ describe('buildOutForDeliveryMessage', () => {
       'Your order RK-1001 from Sharma Medical is on the way. ' +
         'Track: http://localhost:3000/track/abc. Share OTP 0427 only at delivery.',
     );
+  });
+});
+
+describe('login OTP', () => {
+  const login = {
+    kind: 'login-otp',
+    to: '9876543210',
+    businessName: 'Sharma Medical',
+    otp: '012345',
+  } as const;
+
+  it('has its own text, and a log label without the OTP', () => {
+    expect(buildLoginOtpMessage(login)).toBe(
+      '012345 is your OTP to log in to Sharma Medical. ' +
+        'It works for 5 minutes. Do not share it with anyone.',
+    );
+    expect(jobLabel(login)).toBe('login-otp SMS to ******3210');
   });
 });
 

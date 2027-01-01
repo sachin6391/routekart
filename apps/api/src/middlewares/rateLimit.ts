@@ -31,3 +31,21 @@ export const trackRateLimit = rateLimit({
     });
   },
 });
+
+/**
+ * For customer OTP login: 300 requests per IP per 15 minutes. All customers arrive through the
+ * web server's IP, so this only stops floods; the limits per phone number are in
+ * customer-auth.service.ts. Off in tests.
+ */
+export const customerLoginRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.NODE_ENV === 'test',
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again in a few minutes.' },
+    });
+  },
+});

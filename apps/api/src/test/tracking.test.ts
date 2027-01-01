@@ -11,7 +11,7 @@ import { io as connect, type Socket } from 'socket.io-client';
 import { verifyOtp } from '../lib/otp';
 import { setRealtimeServer } from '../lib/realtime';
 import { OrderModel } from '../models';
-import { setNotificationQueue, type NotificationJob } from '../services/notification.service';
+import { setNotificationQueue, type OutForDeliveryJob } from '../services/notification.service';
 import { attachSocketServer } from '../socket/socket-server';
 import { clearTestDb, startTestDb, stopTestDb } from './db';
 import {
@@ -31,7 +31,7 @@ let httpServer: HttpServer;
 let io: Server;
 let url: string;
 const sockets: Socket[] = [];
-let queued: NotificationJob[] = [];
+let queued: OutForDeliveryJob[] = [];
 
 beforeAll(async () => {
   await startTestDb();
@@ -56,7 +56,7 @@ beforeEach(async () => {
   await clearTestDb();
   queued = [];
   setNotificationQueue(async (job) => {
-    queued.push(job);
+    if (job.kind === 'out-for-delivery') queued.push(job);
   });
   shop = await registerBusiness('Sharma Medical');
   rider = await createRider(shop.ownerToken);

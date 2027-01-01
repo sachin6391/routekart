@@ -2,6 +2,7 @@
 
 import { PageHeader } from '@/components/app-shell';
 import { AssignmentSettings } from '@/components/settings/assignment-settings';
+import { CustomerPageCard } from '@/components/settings/customer-page-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCurrentUser } from '@/providers/auth-provider';
 
@@ -52,6 +53,7 @@ export default function SettingsPage() {
             </dl>
           </CardContent>
         </Card>
+        <CustomerPageCard slug={business.slug} />
         <AssignmentSettings />
       </div>
     </>

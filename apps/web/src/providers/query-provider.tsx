@@ -19,7 +19,8 @@ function makeQueryClient(): QueryClient {
     },
     // Every failed mutation shows the API's message, e.g. the 409 for an invalid status change.
     mutationCache: new MutationCache({
-      onError: (error) => {
+      onError: (error, _input, _context, mutation) => {
+        if (mutation.meta?.silent) return; // the form shows it
         if (error instanceof ApiError && error.status === 401) return; // handled by the session
         toast.error(errorMessage(error));
       },

@@ -1,3 +1,4 @@
+import { LOGIN_OTP_LENGTH } from '@routekart/shared';
 import bcrypt from 'bcryptjs';
 import { randomBytes, randomInt } from 'node:crypto';
 
@@ -12,6 +13,13 @@ export function generateTrackingToken(): string {
 /** A 4-digit OTP from a cryptographic random source, e.g. "0427". */
 export function generateOtp(): string {
   return randomInt(0, 10_000).toString().padStart(4, '0');
+}
+
+/** For customer login: longer than the delivery OTP, because it opens an account. */
+export function generateLoginOtp(): string {
+  return randomInt(0, 10 ** LOGIN_OTP_LENGTH)
+    .toString()
+    .padStart(LOGIN_OTP_LENGTH, '0');
 }
 
 export function hashOtp(otp: string): Promise<string> {

@@ -65,6 +65,10 @@ const orderSchema = new Schema(
     },
     /** Auto-assign found no rider after all its tries. Cleared when someone assigns it. */
     needsManualAssign: { type: Boolean },
+    /** 'customer' when placed on the shop's customer page. */
+    source: { type: String, enum: ['customer'] },
+    /** The customer page's id for this order, so a repeated request cannot order twice. */
+    requestId: { type: String },
   },
   {
     timestamps: true,
@@ -76,6 +80,7 @@ const orderSchema = new Schema(
         delete ret.otpHash;
         delete ret.otpAttempts;
         delete ret.otpLockedUntil;
+        delete ret.requestId;
         return ret;
       },
     },
@@ -85,7 +90,12 @@ const orderSchema = new Schema(
 orderSchema.index({ businessId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ businessId: 1, orderNo: 1 }, { unique: true });
 orderSchema.index({ businessId: 1, riderId: 1, status: 1 });
+orderSchema.index({ businessId: 1, 'customer.phone': 1, createdAt: -1 });
 orderSchema.index({ businessId: 1, 'flags.farDelivery': 1, createdAt: -1 });
+orderSchema.index(
+  { businessId: 1, requestId: 1 },
+  { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } },
+);
 // Unique, but only where set (older orders have no token).
 orderSchema.index(
   { trackingToken: 1 },

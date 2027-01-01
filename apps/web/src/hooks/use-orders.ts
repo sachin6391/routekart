@@ -8,7 +8,8 @@ import {
   type OrderStatus,
 } from '@routekart/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api-client';
 import { acquireSocket, releaseSocket } from '@/lib/socket';
 import type { Order, Page } from '@/lib/types';
@@ -100,6 +101,31 @@ export function useOrderEvents() {
     return () => {
       socket.off(SOCKET_EVENTS.BUSINESS_ORDER_UPDATE, onUpdate);
       socket.io.off('reconnect', onReconnect);
+      releaseSocket();
+    };
+  }, [qc]);
+}
+
+/** Tells staff, on every dashboard page, that a customer placed an order. */
+export function useNewOrderAlert(onOpen: () => void) {
+  const qc = useQueryClient();
+  const open = useRef(onOpen);
+  useEffect(() => {
+    open.current = onOpen;
+  });
+  useEffect(() => {
+    const socket = acquireSocket();
+    const onUpdate = (update: BusinessOrderUpdate) => {
+      if (!update.placedByCustomer) return;
+      void qc.invalidateQueries({ queryKey: ordersKey });
+      toast.info(`New order ${update.orderNo} from a customer`, {
+        duration: 30_000,
+        action: { label: 'View orders', onClick: () => open.current() },
+      });
+    };
+    socket.on(SOCKET_EVENTS.BUSINESS_ORDER_UPDATE, onUpdate);
+    return () => {
+      socket.off(SOCKET_EVENTS.BUSINESS_ORDER_UPDATE, onUpdate);
       releaseSocket();
     };
   }, [qc]);

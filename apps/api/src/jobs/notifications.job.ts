@@ -3,6 +3,7 @@ import { createRedisConnection } from '../config/redis';
 import { logger } from '../lib/logger';
 import { addWithoutBlocking } from '../lib/queue';
 import {
+  jobLabel,
   sendNotification,
   setNotificationQueue,
   type NotificationJob,
@@ -23,7 +24,7 @@ export async function startNotificationsJob(): Promise<NotificationsJob> {
   const connection = createRedisConnection('notify-queue');
   const queue = new Queue<NotificationJob>(QUEUE, { connection });
   setNotificationQueue((job) =>
-    addWithoutBlocking(connection, `${job.kind} SMS for ${job.orderNo}`, () =>
+    addWithoutBlocking(connection, jobLabel(job), () =>
       queue.add(job.kind, job, {
         attempts: 3,
         backoff: { type: 'exponential', delay: 5_000 },
@@ -37,10 +38,10 @@ export async function startNotificationsJob(): Promise<NotificationsJob> {
     connection: createRedisConnection('notify-worker'),
     drainDelay: 30,
   });
-  // Log the order number only, never the job data (it has the OTP).
+  // Log the label only, never the job data (it has the OTP).
   worker.on('failed', (job, err) =>
     logger.error(
-      `[notify] ${job?.data.orderNo ?? 'job'} attempt ${job?.attemptsMade ?? '?'} failed: ${err.message}`,
+      `[notify] ${job ? jobLabel(job.data) : 'job'} attempt ${job?.attemptsMade ?? '?'} failed: ${err.message}`,
     ),
   );
 

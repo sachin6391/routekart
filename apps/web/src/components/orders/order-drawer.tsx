@@ -35,7 +35,12 @@ import { formatDateTime, formatPaise, ORDER_STATUS_LABEL } from '@/lib/format';
 import type { Order, RiderRow } from '@/lib/types';
 import { useCurrentUser } from '@/providers/auth-provider';
 import { AssignRiderSelect } from './assign-rider-select';
-import { FarDeliveryBadge, NeedsAssignBadge, ProofDetails } from './proof-section';
+import {
+  CustomerOrderBadge,
+  FarDeliveryBadge,
+  NeedsAssignBadge,
+  ProofDetails,
+} from './proof-section';
 import { SuggestRidersButton } from './suggest-riders';
 
 /** Button text for moving an order to each status. ASSIGNED uses the rider dropdown instead. */
@@ -51,7 +56,8 @@ const ACTION_LABEL: Partial<Record<OrderStatus, string>> = {
 /** Turns statusHistory's `by` (a user id) into a name we can show. */
 function useNameForUser(riders: RiderRow[] | undefined) {
   const { user } = useCurrentUser();
-  return (userId: string | undefined): string => {
+  return (userId: string | undefined, byCustomer: boolean): string => {
+    if (byCustomer) return 'Customer';
     if (!userId) return 'RouteKart (auto-assign)';
     if (userId === user.id) return `${user.name} (you)`;
     const rider = riders?.find((r) => r.userId === userId);
@@ -302,7 +308,8 @@ function OrderDetails({ order }: { order: Order }) {
                 {ORDER_STATUS_LABEL[h.to]}
               </p>
               <p className="text-xs text-muted-foreground">
-                {nameFor(h.by)} · {formatDateTime(h.at)}
+                {nameFor(h.by, order.source === 'customer' && !h.from && !h.by)} ·{' '}
+                {formatDateTime(h.at)}
               </p>
               {h.note ? <p className="mt-1 text-sm italic">“{h.note}”</p> : null}
             </li>
@@ -324,6 +331,7 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
             {order.data ? (
               <>
                 {order.data.orderNo} <OrderStatusBadge status={order.data.status} />
+                <CustomerOrderBadge order={order.data} />
                 <FarDeliveryBadge order={order.data} />
                 <NeedsAssignBadge order={order.data} />
               </>

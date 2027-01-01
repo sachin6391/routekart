@@ -31,6 +31,12 @@ export function FarDeliveryBadge({ order }: { order: Order }) {
 }
 
 /** Auto-assign found no rider after all its tries. */
+/** Placed by the customer and still waiting: assign a rider to accept it, or cancel it. */
+export function CustomerOrderBadge({ order }: { order: Order }) {
+  if (order.source !== 'customer' || order.status !== 'CREATED') return null;
+  return <Badge className="border-blue-300 bg-blue-100 text-blue-900">From customer</Badge>;
+}
+
 export function NeedsAssignBadge({ order }: { order: Order }) {
   if (!order.needsManualAssign || order.status !== 'CREATED') return null;
   return (

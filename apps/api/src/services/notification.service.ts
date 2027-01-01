@@ -1,3 +1,4 @@
+import { LOGIN_OTP_TTL_MINUTES } from '@routekart/shared';
 import { logger } from '../lib/logger';
 
 /**
@@ -44,7 +45,20 @@ export interface OutForDeliveryJob {
   otp: string;
 }
 
-export type NotificationJob = OutForDeliveryJob;
+export interface LoginOtpJob {
+  kind: 'login-otp';
+  to: string;
+  businessName: string;
+  otp: string;
+}
+
+export type NotificationJob = OutForDeliveryJob | LoginOtpJob;
+
+/** Names a job in logs. Never includes the OTP. */
+export const jobLabel = (job: NotificationJob): string =>
+  job.kind === 'out-for-delivery'
+    ? `${job.kind} SMS for ${job.orderNo}`
+    : `${job.kind} SMS to ${maskPhone(job.to)}`;
 
 export function buildOutForDeliveryMessage(job: OutForDeliveryJob): string {
   return (
@@ -53,9 +67,19 @@ export function buildOutForDeliveryMessage(job: OutForDeliveryJob): string {
   );
 }
 
+export function buildLoginOtpMessage(job: LoginOtpJob): string {
+  return (
+    `${job.otp} is your OTP to log in to ${job.businessName}. ` +
+    `It works for ${LOGIN_OTP_TTL_MINUTES} minutes. Do not share it with anyone.`
+  );
+}
+
+const buildMessage = (job: NotificationJob): string =>
+  job.kind === 'login-otp' ? buildLoginOtpMessage(job) : buildOutForDeliveryMessage(job);
+
 /** Runs one job (called by the BullMQ worker). Throws so BullMQ retries. */
 export async function sendNotification(job: NotificationJob): Promise<void> {
-  await provider.send(job.to, buildOutForDeliveryMessage(job));
+  await provider.send(job.to, buildMessage(job));
 }
 
 // ---------- queue ----------
@@ -74,12 +98,12 @@ export function setNotificationQueue(next: Enqueue | null): void {
  */
 export async function queueNotification(job: NotificationJob): Promise<void> {
   if (!enqueue) {
-    logger.warn(`[notify] queue not running; ${job.kind} for ${job.orderNo} not sent`);
+    logger.warn(`[notify] queue not running; ${jobLabel(job)} not sent`);
     return;
   }
   try {
     await enqueue(job);
   } catch (err) {
-    logger.error({ err }, `[notify] could not queue ${job.kind} for ${job.orderNo}`);
+    logger.error({ err }, `[notify] could not queue ${jobLabel(job)}`);
   }
 }

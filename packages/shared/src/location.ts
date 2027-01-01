@@ -22,6 +22,8 @@ export interface BusinessOrderUpdate {
   orderId: string;
   orderNo: string;
   status: OrderStatus;
+  /** True only when a customer just placed this order, so the dashboard can announce it. */
+  placedByCustomer?: boolean;
 }
 
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];

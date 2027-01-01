@@ -1,8 +1,18 @@
 'use client';
 
-import { Bike, LogOut, Map, Menu, Package, Settings, Truck, type LucideIcon } from 'lucide-react';
+import {
+  Bike,
+  LogOut,
+  Map,
+  Menu,
+  Package,
+  Settings,
+  ShoppingBasket,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +23,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { useNewOrderAlert } from '@/hooks/use-orders';
 import { cn } from '@/lib/utils';
 import { useAuth, useCurrentUser } from '@/providers/auth-provider';
 
@@ -25,6 +36,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: '/orders', label: 'Orders', icon: Package },
+  { href: '/items', label: 'Items', icon: ShoppingBasket },
   { href: '/riders', label: 'Riders', icon: Bike },
   { href: '/map', label: 'Map', icon: Map },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -73,6 +85,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { logout } = useAuth();
   const { user, business } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const router = useRouter();
+  useNewOrderAlert(() => router.push('/orders'));
 
   return (
     <div className="flex min-h-dvh">

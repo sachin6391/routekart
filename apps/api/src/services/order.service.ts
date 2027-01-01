@@ -93,22 +93,23 @@ export const changedMeanwhile = () =>
  * Every order gets a tracking link and an OTP hash. The plain OTP is thrown away here: a new
  * one is made when the order goes out for delivery, and only that one is sent to the customer.
  */
-export async function createOrder(
-  auth: AuthContext,
-  input: CreateOrderInput,
+export async function insertOrder(
+  businessId: string,
+  fields: CreateOrderInput & { source?: 'customer'; requestId?: string },
+  created: ReturnType<typeof historyEntry>,
 ): Promise<OrderDocument> {
   const otpHash = await hashOtp(generateOtp());
-  const created = await runInTransaction(async (session) => {
-    const orderNo = await nextOrderNo(auth.businessId, session);
+  return runInTransaction(async (session) => {
+    const orderNo = await nextOrderNo(businessId, session);
     const [order] = await OrderModel.create(
       [
         {
-          ...input,
-          businessId: auth.businessId,
+          ...fields,
+          businessId,
           orderNo,
-          amount: computeAmount(input.items),
+          amount: computeAmount(fields.items),
           status: 'CREATED',
-          statusHistory: [historyEntry(auth.userId, undefined, 'CREATED')],
+          statusHistory: [created],
           trackingToken: generateTrackingToken(),
           otpHash,
         },
@@ -118,10 +119,22 @@ export async function createOrder(
     if (!order) throw new Error('Order was not created');
     return order;
   });
+}
+
+/** An order made by staff. In auto mode it goes to a rider by itself. */
+export async function createOrder(
+  auth: AuthContext,
+  input: CreateOrderInput,
+): Promise<OrderDocument> {
+  const order = await insertOrder(
+    auth.businessId,
+    input,
+    historyEntry(auth.userId, undefined, 'CREATED'),
+  );
   const settings = await getSettings(auth.businessId);
   if (settings.autoAssign === 'auto')
-    await queueAutoAssign({ businessId: auth.businessId, orderId: created.id as string });
-  return created;
+    await queueAutoAssign({ businessId: auth.businessId, orderId: order.id as string });
+  return order;
 }
 
 export async function listOrders(businessId: string, query: ListOrdersQuery): Promise<OrderPage> {
