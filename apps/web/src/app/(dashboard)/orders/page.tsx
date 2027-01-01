@@ -1,22 +1,37 @@
 'use client';
 
 import type { OrderStatus } from '@routekart/shared';
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
 import { AssignRiderSelect } from '@/components/orders/assign-rider-select';
 import { NewOrderDialog } from '@/components/orders/new-order-dialog';
 import { OrderDrawer } from '@/components/orders/order-drawer';
+import { SuggestRidersButton } from '@/components/orders/suggest-riders';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/states';
 import { OrderStatusBadge } from '@/components/status-badges';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useOrders, type OrderFilters } from '@/hooks/use-orders';
+import { FarDeliveryBadge, NeedsAssignBadge } from '@/components/orders/proof-section';
+import { useOrderEvents, useOrders, type OrderFilters } from '@/hooks/use-orders';
 import { useRiders } from '@/hooks/use-riders';
 import { formatDateTime, formatPaise } from '@/lib/format';
 import type { Order, RiderRow } from '@/lib/types';
@@ -39,8 +54,13 @@ function RiderCell({ order, riders }: { order: Order; riders: RiderRow[] | undef
   if (order.status === 'CREATED') {
     // Stop clicks reaching the row, which would open the drawer.
     return (
-      <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <div
+        className="flex items-center gap-2"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
         <AssignRiderSelect order={order} />
+        <SuggestRidersButton order={order} />
       </div>
     );
   }
@@ -48,7 +68,15 @@ function RiderCell({ order, riders }: { order: Order; riders: RiderRow[] | undef
   return <span>{rider?.name ?? (order.riderId ? 'Rider' : '—')}</span>;
 }
 
-function Pagination({ page, total, onPage }: { page: number; total: number; onPage: (p: number) => void }) {
+function Pagination({
+  page,
+  total,
+  onPage,
+}: {
+  page: number;
+  total: number;
+  onPage: (p: number) => void;
+}) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   return (
     <div className="flex items-center justify-between gap-4 pt-4 text-sm">
@@ -59,7 +87,12 @@ function Pagination({ page, total, onPage }: { page: number; total: number; onPa
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <ChevronLeft /> Previous
         </Button>
-        <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page >= pages}
+          onClick={() => onPage(page + 1)}
+        >
           Next <ChevronRight />
         </Button>
       </div>
@@ -71,6 +104,7 @@ export default function OrdersPage() {
   const [tab, setTab] = useState<OrderStatus | typeof ALL>(ALL);
   const [riderId, setRiderId] = useState<string>(ALL);
   const [date, setDate] = useState('');
+  const [flagged, setFlagged] = useState(false);
   const [page, setPage] = useState(1);
   const [openOrderId, setOpenOrderId] = useState<string | null>(null);
 
@@ -78,12 +112,14 @@ export default function OrdersPage() {
     status: tab === ALL ? undefined : tab,
     riderId: riderId === ALL ? undefined : riderId,
     date: date || undefined,
+    flagged: flagged ? 'true' : undefined,
     page,
     limit: PAGE_SIZE,
   };
   const orders = useOrders(filters);
   const riders = useRiders();
-  const hasFilters = tab !== ALL || riderId !== ALL || date !== '';
+  useOrderEvents();
+  const hasFilters = tab !== ALL || riderId !== ALL || date !== '' || flagged;
 
   // Any filter change goes back to page 1.
   const withPageReset =
@@ -96,15 +132,23 @@ export default function OrdersPage() {
     setTab(ALL);
     setRiderId(ALL);
     setDate('');
+    setFlagged(false);
     setPage(1);
   };
 
   return (
     <>
-      <PageHeader title="Orders" description="Create, assign and track deliveries." actions={<NewOrderDialog />} />
+      <PageHeader
+        title="Orders"
+        description="Create, assign and track deliveries."
+        actions={<NewOrderDialog />}
+      />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <Tabs value={tab} onValueChange={(v) => withPageReset(setTab)(v as OrderStatus | typeof ALL)}>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => withPageReset(setTab)(v as OrderStatus | typeof ALL)}
+        >
           <div className="-mx-1 overflow-x-auto px-1 pb-1">
             <TabsList>
               {TABS.map((t) => (
@@ -146,6 +190,14 @@ export default function OrdersPage() {
               onChange={(e) => withPageReset(setDate)(e.target.value)}
             />
           </div>
+          <Button
+            variant={flagged ? 'destructive' : 'outline'}
+            size="sm"
+            aria-pressed={flagged}
+            onClick={() => withPageReset(setFlagged)(!flagged)}
+          >
+            <Flag /> Flagged
+          </Button>
           {hasFilters ? (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               <X /> Clear
@@ -185,7 +237,13 @@ export default function OrdersPage() {
         )
       ) : (
         <>
-          <div className={orders.isPlaceholderData ? 'rounded-lg border opacity-60 transition-opacity' : 'rounded-lg border'}>
+          <div
+            className={
+              orders.isPlaceholderData
+                ? 'rounded-lg border opacity-60 transition-opacity'
+                : 'rounded-lg border'
+            }
+          >
             <Table>
               <TableHeader>
                 <TableRow>
@@ -216,20 +274,31 @@ export default function OrdersPage() {
                   >
                     <TableCell className="font-medium">{order.orderNo}</TableCell>
                     <TableCell>{order.customer.name}</TableCell>
-                    <TableCell className="max-w-48 truncate text-muted-foreground" title={order.customer.address}>
+                    <TableCell
+                      className="max-w-48 truncate text-muted-foreground"
+                      title={order.customer.address}
+                    >
                       {shortAddress(order.customer.address)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatPaise(order.amount)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatPaise(order.amount)}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{order.paymentMode}</Badge>
                     </TableCell>
                     <TableCell>
-                      <OrderStatusBadge status={order.status} />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <OrderStatusBadge status={order.status} />
+                        <FarDeliveryBadge order={order} />
+                        <NeedsAssignBadge order={order} />
+                      </div>
                     </TableCell>
                     <TableCell>
                       <RiderCell order={order} riders={riders.data} />
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{formatDateTime(order.createdAt)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDateTime(order.createdAt)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

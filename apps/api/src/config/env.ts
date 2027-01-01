@@ -23,11 +23,38 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+  /** Public address of the web app, used in tracking links sent to customers. */
+  WEB_URL: z
+    .string()
+    .url('WEB_URL must be a full URL, like http://192.168.1.5:3000')
+    .default('http://localhost:3000')
+    .transform((s) => s.replace(/\/+$/, '')),
+  /**
+   * Cloudinary, for delivery proof photos. Optional: without them GET /uploads/signature
+   * answers 503 and photo proof cannot be used. The secret never leaves the API.
+   */
+  CLOUDINARY_CLOUD_NAME: z.string().trim().min(1).optional(),
+  CLOUDINARY_API_KEY: z.string().trim().min(1).optional(),
+  CLOUDINARY_API_SECRET: z.string().trim().min(1).optional(),
+  /**
+   * OpenRouteService key, for road distances (auto-assign and routes). Optional: without it,
+   * distances are estimated as straight line × 1.3 at 20 km/h.
+   */
+  ORS_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
   /** Browser origins allowed by CORS, comma-separated. */
   WEB_ORIGIN: z
     .string()
     .default('http://localhost:3000')
-    .transform((s) => s.split(',').map((o) => o.trim()).filter(Boolean)),
+    .transform((s) =>
+      s
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+    ),
 });
 
 export type Env = z.infer<typeof envSchema>;

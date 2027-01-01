@@ -10,7 +10,10 @@ import {
 export async function POST(req: NextRequest) {
   const refreshToken = readRefreshCookie(req);
   if (!refreshToken) {
-    return NextResponse.json({ error: { code: 'NO_SESSION', message: 'Not logged in' } }, { status: 401 });
+    return NextResponse.json(
+      { error: { code: 'NO_SESSION', message: 'Not logged in' } },
+      { status: 401 },
+    );
   }
 
   const { status, body } = await postToApi('/auth/refresh', { refreshToken }, req);
@@ -21,7 +24,10 @@ export async function POST(req: NextRequest) {
     return res;
   }
 
-  const res = NextResponse.json({ accessToken: body.accessToken, accessTokenExpiresIn: body.accessTokenExpiresIn });
+  const res = NextResponse.json({
+    accessToken: body.accessToken,
+    accessTokenExpiresIn: body.accessTokenExpiresIn,
+  });
   setRefreshCookie(res, body.refreshToken);
   return res;
 }

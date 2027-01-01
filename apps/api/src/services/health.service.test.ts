@@ -25,8 +25,17 @@ describe('mapRedisStatus', () => {
 
 describe('buildHealthReport', () => {
   it('is ok when both MongoDB and Redis are connected', () => {
-    const report = buildHealthReport({ mongoReadyState: 1, redisStatus: 'ready', uptimeSeconds: 12.4 });
-    expect(report).toEqual({ status: 'ok', uptimeSeconds: 12, mongodb: 'connected', redis: 'connected' });
+    const report = buildHealthReport({
+      mongoReadyState: 1,
+      redisStatus: 'ready',
+      uptimeSeconds: 12.4,
+    });
+    expect(report).toEqual({
+      status: 'ok',
+      uptimeSeconds: 12,
+      mongodb: 'connected',
+      redis: 'connected',
+    });
   });
 
   it('is degraded when one dependency is down', () => {

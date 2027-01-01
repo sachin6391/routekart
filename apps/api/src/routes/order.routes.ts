@@ -12,9 +12,7 @@ orderRouter.post('/', staff, orders.createOrder);
 orderRouter.get('/', staff, orders.listOrders);
 orderRouter.get('/:id', orders.getOrder); // riders: only their own
 orderRouter.post('/:id/assign', staff, orders.assignOrder);
+orderRouter.get('/:id/suggest-riders', staff, orders.suggestRiders);
+orderRouter.post('/:id/auto-assign', staff, orders.autoAssignOrder);
 orderRouter.post('/:id/status', orders.changeOrderStatus); // riders: only their own
-
-export const meRouter = Router();
-
-meRouter.use(authenticate);
-meRouter.get('/orders', authorize('rider'), orders.listMyOrders);
+orderRouter.post('/:id/deliver', authorize('rider'), orders.deliverOrder); // own orders only

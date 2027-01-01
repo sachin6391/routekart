@@ -11,7 +11,14 @@ import { EmptyState, ErrorState, TableSkeleton } from '@/components/states';
 import { RiderStatusBadge } from '@/components/status-badges';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useRiders, useSetRiderStatus } from '@/hooks/use-riders';
 import { RIDER_STATUS_LABEL } from '@/lib/format';
 import type { RiderRow } from '@/lib/types';
@@ -21,12 +28,21 @@ function StatusSelect({ rider }: { rider: RiderRow }) {
   const onChange = (status: string) =>
     setStatus.mutate(
       { id: rider.id, status: status as RiderStatus },
-      { onSuccess: () => toast.success(`${rider.name ?? 'Rider'} is now ${RIDER_STATUS_LABEL[status as RiderStatus].toLowerCase()}`) },
+      {
+        onSuccess: () =>
+          toast.success(
+            `${rider.name ?? 'Rider'} is now ${RIDER_STATUS_LABEL[status as RiderStatus].toLowerCase()}`,
+          ),
+      },
     );
 
   return (
     <Select value={rider.status} onValueChange={onChange} disabled={setStatus.isPending}>
-      <SelectTrigger size="sm" className="border-none px-1 shadow-none" aria-label={`Status of ${rider.name ?? 'rider'}`}>
+      <SelectTrigger
+        size="sm"
+        className="border-none px-1 shadow-none"
+        aria-label={`Status of ${rider.name ?? 'rider'}`}
+      >
         <RiderStatusBadge status={rider.status} />
       </SelectTrigger>
       <SelectContent>
@@ -46,7 +62,11 @@ export default function RidersPage() {
 
   return (
     <>
-      <PageHeader title="Riders" description="The people who deliver your orders." actions={<AddRiderDialog />} />
+      <PageHeader
+        title="Riders"
+        description="The people who deliver your orders."
+        actions={<AddRiderDialog />}
+      />
 
       {riders.isPending ? (
         <TableSkeleton columns={5} />
@@ -98,7 +118,12 @@ export default function RidersPage() {
                   </TableCell>
                   <TableCell className="text-muted-foreground">{rider.vehicle || '—'}</TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="icon" onClick={() => setEditing(rider)} aria-label={`Edit ${rider.name ?? 'rider'}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setEditing(rider)}
+                      aria-label={`Edit ${rider.name ?? 'rider'}`}
+                    >
                       <Pencil />
                     </Button>
                   </TableCell>

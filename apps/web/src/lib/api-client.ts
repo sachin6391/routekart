@@ -13,7 +13,8 @@ export interface RequestOptions {
 function buildUrl(path: string, query?: Query): string {
   const url = new URL(API_URL + path);
   for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+    if (value !== undefined && value !== null && value !== '')
+      url.searchParams.set(key, String(value));
   }
   return url.toString();
 }

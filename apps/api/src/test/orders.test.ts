@@ -46,7 +46,7 @@ describe('order lifecycle', () => {
     expect(res.body.status).toBe('CREATED');
   });
 
-  it('goes CREATED -> ASSIGNED -> PICKED_UP -> OUT_FOR_DELIVERY -> DELIVERED with history', async () => {
+  it('goes CREATED -> ASSIGNED -> PICKED_UP -> OUT_FOR_DELIVERY -> DELIVERED (by staff) with history', async () => {
     const order = await createOrder(shopA.ownerToken);
     const assigned = await assign(shopA.ownerToken, order.id, riderA1.riderId).expect(200);
     expect(assigned.body).toMatchObject({ status: 'ASSIGNED', riderId: riderA1.riderId });
@@ -54,10 +54,14 @@ describe('order lifecycle', () => {
 
     await setStatus(riderA1.riderToken, order.id, 'PICKED_UP').expect(200);
     await setStatus(riderA1.riderToken, order.id, 'OUT_FOR_DELIVERY').expect(200);
-    const done = await setStatus(riderA1.riderToken, order.id, 'DELIVERED', 'Paid cash').expect(200);
+    // Riders deliver with proof (POST /deliver, see delivery.test.ts); staff may still mark it.
+    await setStatus(riderA1.riderToken, order.id, 'DELIVERED').expect(403);
+    const done = await setStatus(shopA.ownerToken, order.id, 'DELIVERED', 'Paid cash').expect(200);
 
     expect(done.body.status).toBe('DELIVERED');
-    expect(done.body.statusHistory.map((h: { from?: string; to: string }) => [h.from ?? null, h.to])).toEqual([
+    expect(
+      done.body.statusHistory.map((h: { from?: string; to: string }) => [h.from ?? null, h.to]),
+    ).toEqual([
       [null, 'CREATED'],
       ['CREATED', 'ASSIGNED'],
       ['ASSIGNED', 'PICKED_UP'],
@@ -72,7 +76,9 @@ describe('order lifecycle', () => {
   it('unassigning (ASSIGNED -> CREATED) clears the rider and frees their slot', async () => {
     const order = await createOrder(shopA.ownerToken);
     await assign(shopA.ownerToken, order.id, riderA1.riderId).expect(200);
-    const res = await setStatus(shopA.ownerToken, order.id, 'CREATED', 'Rider on leave').expect(200);
+    const res = await setStatus(shopA.ownerToken, order.id, 'CREATED', 'Rider on leave').expect(
+      200,
+    );
 
     expect(res.body.status).toBe('CREATED');
     expect(res.body.riderId).toBeUndefined();
@@ -106,11 +112,17 @@ describe('order lifecycle', () => {
     await createOrder(shopA.ownerToken);
     await assign(shopA.ownerToken, first.id, riderA1.riderId).expect(200);
 
-    const created = await api().get('/orders?status=CREATED&limit=1&page=2').set(bearer(shopA.ownerToken)).expect(200);
+    const created = await api()
+      .get('/orders?status=CREATED&limit=1&page=2')
+      .set(bearer(shopA.ownerToken))
+      .expect(200);
     expect(created.body).toMatchObject({ total: 2, page: 2, limit: 1 });
     expect(created.body.items).toHaveLength(1);
 
-    const byRider = await api().get(`/orders?riderId=${riderA1.riderId}`).set(bearer(shopA.ownerToken)).expect(200);
+    const byRider = await api()
+      .get(`/orders?riderId=${riderA1.riderId}`)
+      .set(bearer(shopA.ownerToken))
+      .expect(200);
     expect(byRider.body.items.map((o: { id: string }) => o.id)).toEqual([first.id]);
   });
 });
@@ -139,7 +151,11 @@ describe('multi-tenant isolation', () => {
     // Shop A cannot use Shop B's rider either.
     const res = await assign(shopA.ownerToken, orderA.id, riderB.riderId).expect(404);
     expect(res.body.error.message).toBe('Rider not found');
-    await api().patch(`/riders/${riderB.riderId}`).set(bearer(shopA.ownerToken)).send({ vehicle: 'Car' }).expect(404);
+    await api()
+      .patch(`/riders/${riderB.riderId}`)
+      .set(bearer(shopA.ownerToken))
+      .send({ vehicle: 'Car' })
+      .expect(404);
   });
 });
 
@@ -150,7 +166,8 @@ describe('status rules', () => {
 
     expect(res.body.error).toEqual({
       code: 'INVALID_TRANSITION',
-      message: 'Cannot change order status from CREATED to DELIVERED. Allowed from CREATED: ASSIGNED, CANCELLED.',
+      message:
+        'Cannot change order status from CREATED to DELIVERED. Allowed from CREATED: ASSIGNED, CANCELLED.',
       details: { from: 'CREATED', to: 'DELIVERED' },
     });
   });

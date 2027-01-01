@@ -9,7 +9,15 @@ import { toast } from 'sonner';
 import type { z } from 'zod';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCreateRider } from '@/hooks/use-riders';
 import { optionalNumber, optionalText } from '@/lib/forms';
@@ -40,12 +48,15 @@ function TemporaryPassword({ created, onDone }: { created: Created; onDone: () =
       <DialogHeader>
         <DialogTitle>{created.name} is added</DialogTitle>
         <DialogDescription>
-          Give the rider this temporary password. They log in with their phone ({created.phone}) and this password.{' '}
-          <strong className="text-foreground">It is shown only once.</strong>
+          Give the rider this temporary password. They log in with their phone ({created.phone}) and
+          this password. <strong className="text-foreground">It is shown only once.</strong>
         </DialogDescription>
       </DialogHeader>
       <div className="flex items-center gap-2 rounded-md border bg-muted/50 p-3">
-        <code className="flex-1 font-mono text-lg tracking-wider select-all" aria-label="Temporary password">
+        <code
+          className="flex-1 font-mono text-lg tracking-wider select-all"
+          aria-label="Temporary password"
+        >
           {created.temporaryPassword}
         </code>
         <Button type="button" variant="outline" size="sm" onClick={copy}>
@@ -82,7 +93,11 @@ export function AddRiderDialog({ trigger }: { trigger?: ReactNode }) {
   const onSubmit = (values: RiderValues) => {
     createRider.mutate(values, {
       onSuccess: (res) =>
-        setCreated({ name: values.name, phone: values.phone, temporaryPassword: res.temporaryPassword }),
+        setCreated({
+          name: values.name,
+          phone: values.phone,
+          temporaryPassword: res.temporaryPassword,
+        }),
     });
   };
 
@@ -102,19 +117,40 @@ export function AddRiderDialog({ trigger }: { trigger?: ReactNode }) {
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Add rider</DialogTitle>
-              <DialogDescription>We will create a login for the rider with a temporary password.</DialogDescription>
+              <DialogDescription>
+                We will create a login for the rider with a temporary password.
+              </DialogDescription>
             </DialogHeader>
             <FormField id="rider-name" label="Name" error={errors.name?.message}>
               <Input id="rider-name" aria-invalid={!!errors.name} {...register('name')} />
             </FormField>
             <FormField id="rider-phone" label="Phone" error={errors.phone?.message}>
-              <Input id="rider-phone" type="tel" inputMode="tel" aria-invalid={!!errors.phone} {...register('phone')} />
+              <Input
+                id="rider-phone"
+                type="tel"
+                inputMode="tel"
+                aria-invalid={!!errors.phone}
+                {...register('phone')}
+              />
             </FormField>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="rider-vehicle" label="Vehicle (optional)" error={errors.vehicle?.message}>
-                <Input id="rider-vehicle" placeholder="Bike MP09 AB 1234" {...register('vehicle', { setValueAs: optionalText })} />
+              <FormField
+                id="rider-vehicle"
+                label="Vehicle (optional)"
+                error={errors.vehicle?.message}
+              >
+                <Input
+                  id="rider-vehicle"
+                  placeholder="Bike MP09 AB 1234"
+                  {...register('vehicle', { setValueAs: optionalText })}
+                />
               </FormField>
-              <FormField id="rider-max" label="Max orders at once" error={errors.maxOrders?.message} hint="Default 5">
+              <FormField
+                id="rider-max"
+                label="Max orders at once"
+                error={errors.maxOrders?.message}
+                hint="Default 5"
+              >
                 <Input
                   id="rider-max"
                   type="number"

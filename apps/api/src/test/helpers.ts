@@ -61,7 +61,13 @@ export async function createRider(ownerToken: string, maxOrders?: number): Promi
   return { riderId: created.body.rider.id, riderToken: login.body.accessToken };
 }
 
-export async function createOrder(ownerToken: string): Promise<{ id: string; orderNo: string }> {
+/** The customer pin of test orders (Vijay Nagar, Indore), as [lng, lat]. */
+export const CUSTOMER_PIN: [number, number] = [75.8937, 22.7533];
+
+export async function createOrder(
+  ownerToken: string,
+  options: { paymentMode?: 'COD' | 'PREPAID'; pin?: [number, number] } = {},
+): Promise<{ id: string; orderNo: string }> {
   const res = await api()
     .post('/orders')
     .set(bearer(ownerToken))
@@ -70,13 +76,13 @@ export async function createOrder(ownerToken: string): Promise<{ id: string; ord
         name: 'Ramesh',
         phone: nextPhone(),
         address: '12 Vijay Nagar, Indore',
-        location: { type: 'Point', coordinates: [75.8937, 22.7533] },
+        location: { type: 'Point', coordinates: options.pin ?? CUSTOMER_PIN },
       },
       items: [
         { name: 'Paracetamol 500mg', qty: 2, price: 3000 },
         { name: 'ORS', qty: 1, price: 2150 },
       ],
-      paymentMode: 'COD',
+      paymentMode: options.paymentMode ?? 'COD',
     })
     .expect(201);
   return { id: res.body.id, orderNo: res.body.orderNo };

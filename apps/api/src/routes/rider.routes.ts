@@ -9,5 +9,7 @@ riderRouter.use(authenticate, authorize('owner', 'dispatcher'));
 
 riderRouter.post('/', riders.createRider);
 riderRouter.get('/', riders.listRiders);
+riderRouter.get('/live', riders.listLiveRiders);
+riderRouter.get('/:id/route', riders.getRiderRoute);
 riderRouter.patch('/:id', riders.updateRider);
 riderRouter.patch('/:id/status', riders.setRiderStatus);

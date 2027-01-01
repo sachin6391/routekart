@@ -23,7 +23,10 @@ export function useCreateRider() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateRiderInput) =>
-      apiFetch<{ rider: RiderRow; temporaryPassword: string }>('/riders', { method: 'POST', body: input }),
+      apiFetch<{ rider: RiderRow; temporaryPassword: string }>('/riders', {
+        method: 'POST',
+        body: input,
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ridersKey }),
   });
 }

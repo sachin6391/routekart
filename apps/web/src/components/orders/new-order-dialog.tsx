@@ -9,10 +9,24 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useCreateOrder } from '@/hooks/use-orders';
 import { formatPaise, rupeesToPaise } from '@/lib/format';
 import { coordinateField, toPoint } from '@/lib/forms';
@@ -22,15 +36,24 @@ const customerShape = createOrderSchema.shape.customer.shape;
 // The shared schema wants prices in paise and a GeoJSON point; people type rupees and lat/lng.
 const orderFormSchema = z
   .object({
-    customer: z.object({ name: customerShape.name, phone: customerShape.phone, address: customerShape.address }),
+    customer: z.object({
+      name: customerShape.name,
+      phone: customerShape.phone,
+      address: customerShape.address,
+    }),
     latitude: coordinateField('Latitude', -90, 90, false),
     longitude: coordinateField('Longitude', -180, 180, false),
     items: z
       .array(
         z.object({
           name: orderItemSchema.shape.name,
-          qty: z.number({ invalid_type_error: 'Enter a quantity' }).int('Whole numbers only').min(1, 'At least 1'),
-          priceRupees: z.number({ invalid_type_error: 'Enter a price' }).min(0, 'Cannot be negative'),
+          qty: z
+            .number({ invalid_type_error: 'Enter a quantity' })
+            .int('Whole numbers only')
+            .min(1, 'At least 1'),
+          priceRupees: z
+            .number({ invalid_type_error: 'Enter a price' })
+            .min(0, 'Cannot be negative'),
         }),
       )
       .min(1, 'Add at least one item'),
@@ -124,21 +147,48 @@ export function NewOrderDialog({ trigger }: { trigger?: ReactNode }) {
             <legend className="mb-2 text-sm font-semibold">Customer</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="c-name" label="Name" error={errors.customer?.name?.message}>
-                <Input id="c-name" aria-invalid={!!errors.customer?.name} {...register('customer.name')} />
+                <Input
+                  id="c-name"
+                  aria-invalid={!!errors.customer?.name}
+                  {...register('customer.name')}
+                />
               </FormField>
               <FormField id="c-phone" label="Phone" error={errors.customer?.phone?.message}>
-                <Input id="c-phone" type="tel" inputMode="tel" aria-invalid={!!errors.customer?.phone} {...register('customer.phone')} />
+                <Input
+                  id="c-phone"
+                  type="tel"
+                  inputMode="tel"
+                  aria-invalid={!!errors.customer?.phone}
+                  {...register('customer.phone')}
+                />
               </FormField>
             </div>
             <FormField id="c-address" label="Address" error={errors.customer?.address?.message}>
-              <Input id="c-address" placeholder="House no., street, area" aria-invalid={!!errors.customer?.address} {...register('customer.address')} />
+              <Input
+                id="c-address"
+                placeholder="House no., street, area"
+                aria-invalid={!!errors.customer?.address}
+                {...register('customer.address')}
+              />
             </FormField>
             <div className="grid grid-cols-2 gap-4">
               <FormField id="c-lat" label="Latitude (optional)" error={errors.latitude?.message}>
-                <Input id="c-lat" inputMode="decimal" placeholder="22.7533" aria-invalid={!!errors.latitude} {...register('latitude')} />
+                <Input
+                  id="c-lat"
+                  inputMode="decimal"
+                  placeholder="22.7533"
+                  aria-invalid={!!errors.latitude}
+                  {...register('latitude')}
+                />
               </FormField>
               <FormField id="c-lng" label="Longitude (optional)" error={errors.longitude?.message}>
-                <Input id="c-lng" inputMode="decimal" placeholder="75.8937" aria-invalid={!!errors.longitude} {...register('longitude')} />
+                <Input
+                  id="c-lng"
+                  inputMode="decimal"
+                  placeholder="75.8937"
+                  aria-invalid={!!errors.longitude}
+                  {...register('longitude')}
+                />
               </FormField>
             </div>
           </fieldset>
@@ -154,13 +204,23 @@ export function NewOrderDialog({ trigger }: { trigger?: ReactNode }) {
             {items.fields.map((field, index) => {
               const e = errors.items?.[index];
               return (
-                <div key={field.id} className="grid grid-cols-[1fr_5rem] gap-2 sm:grid-cols-[1fr_5rem_7rem_2.25rem]">
+                <div
+                  key={field.id}
+                  className="grid grid-cols-[1fr_5rem] gap-2 sm:grid-cols-[1fr_5rem_7rem_2.25rem]"
+                >
                   <div className="col-span-2 sm:col-span-1">
                     <Label htmlFor={`item-${index}-name`} className="sr-only">
                       Item {index + 1} name
                     </Label>
-                    <Input id={`item-${index}-name`} placeholder="Paracetamol 500mg" aria-invalid={!!e?.name} {...register(`items.${index}.name`)} />
-                    {e?.name ? <p className="mt-1 text-xs text-destructive">{e.name.message}</p> : null}
+                    <Input
+                      id={`item-${index}-name`}
+                      placeholder="Paracetamol 500mg"
+                      aria-invalid={!!e?.name}
+                      {...register(`items.${index}.name`)}
+                    />
+                    {e?.name ? (
+                      <p className="mt-1 text-xs text-destructive">{e.name.message}</p>
+                    ) : null}
                   </div>
                   <div>
                     <Label htmlFor={`item-${index}-qty`} className="sr-only">
@@ -174,7 +234,9 @@ export function NewOrderDialog({ trigger }: { trigger?: ReactNode }) {
                       aria-invalid={!!e?.qty}
                       {...register(`items.${index}.qty`, { valueAsNumber: true })}
                     />
-                    {e?.qty ? <p className="mt-1 text-xs text-destructive">{e.qty.message}</p> : null}
+                    {e?.qty ? (
+                      <p className="mt-1 text-xs text-destructive">{e.qty.message}</p>
+                    ) : null}
                   </div>
                   <div className="flex gap-2 sm:contents">
                     <div className="flex-1">
@@ -191,7 +253,9 @@ export function NewOrderDialog({ trigger }: { trigger?: ReactNode }) {
                         aria-invalid={!!e?.priceRupees}
                         {...register(`items.${index}.priceRupees`, { valueAsNumber: true })}
                       />
-                      {e?.priceRupees ? <p className="mt-1 text-xs text-destructive">{e.priceRupees.message}</p> : null}
+                      {e?.priceRupees ? (
+                        <p className="mt-1 text-xs text-destructive">{e.priceRupees.message}</p>
+                      ) : null}
                     </div>
                     <Button
                       type="button"
@@ -207,8 +271,16 @@ export function NewOrderDialog({ trigger }: { trigger?: ReactNode }) {
                 </div>
               );
             })}
-            {errors.items?.root?.message ? <p className="text-xs text-destructive">{errors.items.root.message}</p> : null}
-            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => items.append(EMPTY_ITEM)}>
+            {errors.items?.root?.message ? (
+              <p className="text-xs text-destructive">{errors.items.root.message}</p>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-fit"
+              onClick={() => items.append(EMPTY_ITEM)}
+            >
               <Plus /> Add item
             </Button>
           </fieldset>
@@ -242,7 +314,8 @@ export function NewOrderDialog({ trigger }: { trigger?: ReactNode }) {
               Cancel
             </Button>
             <Button type="submit" disabled={createOrder.isPending}>
-              {createOrder.isPending ? <LoaderCircle className="animate-spin" /> : null} Create order
+              {createOrder.isPending ? <LoaderCircle className="animate-spin" /> : null} Create
+              order
             </Button>
           </DialogFooter>
         </form>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ORDER_STATUSES, PAYMENT_MODES, RIDER_STATUSES } from './types';
+import { AUTO_ASSIGN_MODES, ORDER_STATUSES, PAYMENT_MODES, RIDER_STATUSES } from './types';
 
 // ---------- building blocks ----------
 
@@ -10,7 +10,9 @@ export const phoneSchema = z
   .string()
   .trim()
   .transform((s) => s.replace(/[\s-]/g, ''))
-  .pipe(z.string().regex(/^\+?\d{10,15}$/, 'Phone must be 10 to 15 digits, optionally starting with +'));
+  .pipe(
+    z.string().regex(/^\+?\d{10,15}$/, 'Phone must be 10 to 15 digits, optionally starting with +'),
+  );
 
 export const passwordSchema = z.string().min(8, 'Password must be at least 8 characters').max(128);
 
@@ -118,8 +120,60 @@ export const changeOrderStatusSchema = z.object({
 });
 export type ChangeOrderStatusInput = z.infer<typeof changeOrderStatusSchema>;
 
+// ---------- proof of delivery ----------
+
+export const OTP_MAX_ATTEMPTS = 5;
+export const OTP_LOCK_MINUTES = 15;
+
+const deliverCommon = {
+  /** Where the rider is at the moment of delivery. */
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  /** Required (true) for COD orders. */
+  codCollected: z.boolean().optional(),
+};
+
+export const deliverOrderSchema = z.discriminatedUnion('method', [
+  z.object({
+    method: z.literal('otp'),
+    otp: z.string().regex(/^\d{4}$/, 'The OTP has 4 digits'),
+    ...deliverCommon,
+  }),
+  z.object({
+    method: z.literal('photo'),
+    photoUrl: z.string().url().max(500),
+    note: z
+      .string()
+      .trim()
+      .min(3, 'Write what happened, e.g. "Customer not answering, left with guard"')
+      .max(500),
+    ...deliverCommon,
+  }),
+]);
+export type DeliverOrderInput = z.infer<typeof deliverOrderSchema>;
+
+export interface DeliverOrderResult<TOrder> {
+  order: TOrder;
+  farDelivery: boolean;
+  /** Null when the order has no customer pin. */
+  distanceMeters: number | null;
+}
+
+/** GET /uploads/signature: everything the phone needs for one signed Cloudinary upload. */
+export interface UploadSignature {
+  uploadUrl: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+}
+
 export const listOrdersQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
+  /** "true": only orders with a flag (e.g. far delivery). */
+  flagged: z.enum(['true']).optional(),
+  /** "true": only orders that auto-assign could not place. */
+  needsManualAssign: z.enum(['true']).optional(),
   riderId: objectIdSchema.optional(),
   /** A calendar day in India time, YYYY-MM-DD. */
   date: z
@@ -132,3 +186,16 @@ export const listOrdersQuerySchema = z.object({
 export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
 
 export const idParamSchema = z.object({ id: objectIdSchema });
+
+// ---------- business settings ----------
+
+export const updateSettingsSchema = z
+  .object({
+    autoAssign: z.enum(AUTO_ASSIGN_MODES),
+    assignRadiusKm: z.number().min(0.5).max(50),
+    loadWeight: z.number().min(0).max(20),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'Send at least one setting to change');
+export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;

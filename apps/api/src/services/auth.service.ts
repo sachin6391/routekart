@@ -19,7 +19,8 @@ import {
 const BCRYPT_ROUNDS = env.NODE_ENV === 'test' ? 4 : 10;
 // Compared against when the phone is unknown, so a wrong phone takes as long as a wrong password.
 let dummyHash: Promise<string> | undefined;
-const getDummyHash = (): Promise<string> => (dummyHash ??= hash('not-a-real-password', BCRYPT_ROUNDS));
+const getDummyHash = (): Promise<string> =>
+  (dummyHash ??= hash('not-a-real-password', BCRYPT_ROUNDS));
 
 export interface AuthResult {
   user: UserDocument;
@@ -63,7 +64,15 @@ export async function registerBusiness(input: CreateBusinessInput): Promise<Regi
     const [business] = await BusinessModel.create([{ ...input.business, slug }], { session });
     if (!business) throw new Error('Business was not created');
     const [user] = await UserModel.create(
-      [{ businessId: business._id, name: input.owner.name, phone: input.owner.phone, role: 'owner', passwordHash }],
+      [
+        {
+          businessId: business._id,
+          name: input.owner.name,
+          phone: input.owner.phone,
+          role: 'owner',
+          passwordHash,
+        },
+      ],
       { session },
     );
     if (!user) throw new Error('Owner was not created');
@@ -118,7 +127,12 @@ export async function getCurrentUser(userId: string, businessId: string): Promis
 export async function logout(refreshToken: string): Promise<void> {
   const payload = verifyRefreshToken(refreshToken, { ignoreExpiration: true });
   await RefreshTokenModel.updateOne(
-    { businessId: payload.businessId, userId: payload.sub, tokenHash: hashToken(refreshToken), revokedAt: null },
+    {
+      businessId: payload.businessId,
+      userId: payload.sub,
+      tokenHash: hashToken(refreshToken),
+      revokedAt: null,
+    },
     { revokedAt: new Date() },
   );
 }

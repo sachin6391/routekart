@@ -9,7 +9,14 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { errorMessage } from '@/lib/api-error';
 import { useAuth } from '@/providers/auth-provider';
@@ -44,12 +51,22 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardContent className="grid gap-4">
           {formError ? (
-            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p
+              role="alert"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
               {formError}
             </p>
           ) : null}
           <FormField id="phone" label="Phone" error={errors.phone?.message}>
-            <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" aria-invalid={!!errors.phone} {...register('phone')} />
+            <Input
+              id="phone"
+              type="tel"
+              autoComplete="tel"
+              inputMode="tel"
+              aria-invalid={!!errors.phone}
+              {...register('phone')}
+            />
           </FormField>
           <FormField id="password" label="Password" error={errors.password?.message}>
             <Input
@@ -67,7 +84,10 @@ export default function LoginPage() {
           </Button>
           <p className="text-sm text-muted-foreground">
             New shop?{' '}
-            <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
+            <Link
+              href="/register"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
               Register your business
             </Link>
           </p>

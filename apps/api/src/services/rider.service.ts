@@ -1,4 +1,4 @@
-import type { CreateRiderInput, RiderStatus, UpdateRiderInput } from '@routekart/shared';
+import type { CreateRiderInput, RiderLive, RiderStatus, UpdateRiderInput } from '@routekart/shared';
 import { randomBytes } from 'node:crypto';
 import { forbidden, notFound } from '../lib/errors';
 import { runInTransaction } from '../lib/transaction';
@@ -6,6 +6,9 @@ import { RiderModel, UserModel } from '../models';
 import type { RiderDocument } from '../models/rider.model';
 import type { UserDocument } from '../models/user.model';
 import { hashPassword } from './auth.service';
+import * as liveStore from './live-store';
+import type { LiveState } from './live-store';
+import { publishRiderStatus } from './rider-live.service';
 
 /** A rider profile plus the name and phone from its user. */
 export type RiderView = Record<string, unknown> & { name?: string; phone?: string };
@@ -16,7 +19,10 @@ export interface CreatedRider {
   temporaryPassword: string;
 }
 
-function toRiderView(rider: RiderDocument, user?: Pick<UserDocument, 'name' | 'phone'> | null): RiderView {
+function toRiderView(
+  rider: RiderDocument,
+  user?: Pick<UserDocument, 'name' | 'phone'> | null,
+): RiderView {
   return { ...(rider.toJSON() as Record<string, unknown>), name: user?.name, phone: user?.phone };
 }
 
@@ -24,7 +30,10 @@ function makeTemporaryPassword(): string {
   return randomBytes(9).toString('base64url'); // 12 characters
 }
 
-export async function createRider(businessId: string, input: CreateRiderInput): Promise<CreatedRider> {
+export async function createRider(
+  businessId: string,
+  input: CreateRiderInput,
+): Promise<CreatedRider> {
   const temporaryPassword = makeTemporaryPassword();
   const passwordHash = await hashPassword(temporaryPassword);
 
@@ -56,7 +65,10 @@ async function findRiderOr404(businessId: string, riderId: string): Promise<Ride
   return rider;
 }
 
-async function findRiderUser(businessId: string, rider: RiderDocument): Promise<UserDocument | null> {
+async function findRiderUser(
+  businessId: string,
+  rider: RiderDocument,
+): Promise<UserDocument | null> {
   return UserModel.findOne({ _id: rider.userId, businessId });
 }
 
@@ -87,7 +99,48 @@ export async function setRiderStatus(
     { new: true },
   );
   if (!rider) throw notFound('Rider');
-  return toRiderView(rider, await findRiderUser(businessId, rider));
+  const user = await findRiderUser(businessId, rider);
+  await publishRiderStatus(businessId, rider.id as string, status, user?.name);
+  return toRiderView(rider, user);
+}
+
+function toRiderLive(
+  rider: RiderDocument,
+  user: UserDocument | undefined,
+  live: LiveState | null,
+): RiderLive {
+  // Redis has the latest ping; MongoDB's lastLocation (written every 30 s) is the fallback.
+  const [lng, lat] = rider.lastLocation?.coordinates ?? [];
+  const hasLive = live?.lat !== undefined && live.lng !== undefined;
+  return {
+    riderId: rider.id as string,
+    name: user?.name ?? '',
+    phone: user?.phone ?? null,
+    vehicle: rider.vehicle ?? null,
+    status: rider.status,
+    activeOrders: rider.activeOrders,
+    maxOrders: rider.maxOrders,
+    lat: hasLive ? (live.lat ?? null) : (lat ?? null),
+    lng: hasLive ? (live.lng ?? null) : (lng ?? null),
+    speed: live?.speed ?? null,
+    battery: live?.battery ?? null,
+    recordedAt: live?.recordedAt ?? rider.lastSeenAt?.toISOString() ?? null,
+  };
+}
+
+/** Every rider of the business with their latest location, for the live map's first load. */
+export async function listLiveRiders(businessId: string): Promise<RiderLive[]> {
+  const riders = await RiderModel.find({ businessId }).sort({ createdAt: 1 });
+  const users = await UserModel.find({ businessId, _id: { $in: riders.map((r) => r.userId) } });
+  const usersById = new Map(users.map((u) => [u.id as string, u]));
+  const live = await liveStore.readLiveMany(riders.map((r) => r.id as string));
+  return riders.map((r, i) =>
+    toRiderLive(
+      r,
+      usersById.get(r.userId.toString()),
+      live[i]?.businessId === businessId ? (live[i] ?? null) : null,
+    ),
+  );
 }
 
 /** The rider profile of a logged-in rider user. */

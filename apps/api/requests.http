@@ -191,3 +191,80 @@ Content-Type: application/json
 {
   "refreshToken": "{{refresh.response.body.refreshToken}}"
 }
+
+### ---------- Phase 2A: duty and live locations ----------
+
+### 19. Rider starts duty (status becomes available)
+POST {{baseUrl}}/me/duty/start
+Authorization: Bearer {{riderToken}}
+
+### 20. Rider sends a batch of pings (normally they go over Socket.io, event rider:location)
+POST {{baseUrl}}/me/locations
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "pings": [
+    { "lat": 28.4744, "lng": 77.5040, "speed": 6.5, "heading": 90, "battery": 82, "accuracy": 8, "recordedAt": "{{$datetime iso8601}}" }
+  ]
+}
+
+### 21. Owner: every rider with their latest location (first load of the live map)
+GET {{baseUrl}}/riders/live
+Authorization: Bearer {{ownerToken}}
+
+### 22. Rider stops duty (offline, removed from the GEO index)
+POST {{baseUrl}}/me/duty/stop
+Authorization: Bearer {{riderToken}}
+
+### ---------- Phase 3A: public tracking ----------
+
+### 23. Customer tracking data (no login). Take trackingToken from an order (GET /orders/:id).
+### Only safe fields come back; a wrong token is a bare 404.
+GET {{baseUrl}}/track/PASTE_TRACKING_TOKEN_HERE
+
+### ---------- Phase 3B: proof of delivery ----------
+
+### 24. Rider: signed Cloudinary upload (the phone then uploads the photo straight to Cloudinary)
+GET {{baseUrl}}/uploads/signature
+Authorization: Bearer {{riderToken}}
+
+### 25. Rider delivers with the OTP from the SMS (see the API log). codCollected is needed for COD.
+POST {{baseUrl}}/orders/PASTE_ORDER_ID/deliver
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{ "method": "otp", "otp": "1234", "lat": 28.4744, "lng": 77.5040, "codCollected": true }
+
+### 26. Owner: only flagged (far) deliveries
+GET {{baseUrl}}/orders?flagged=true
+Authorization: Bearer {{ownerToken}}
+
+### ---------- Phase 4: auto-assign and routes ----------
+
+### 27. Owner: auto-assign settings (mode off | suggest | auto, radius in km, load weight)
+PATCH {{baseUrl}}/settings
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "autoAssign": "suggest", "assignRadiusKm": 5, "loadWeight": 1.5 }
+
+### 28. Owner: top 3 riders for a CREATED order (distance, load, score)
+GET {{baseUrl}}/orders/PASTE_ORDER_ID/suggest-riders
+Authorization: Bearer {{ownerToken}}
+
+### 29. Owner: assign the best free rider now (409 NO_RIDER_AVAILABLE if none)
+POST {{baseUrl}}/orders/PASTE_ORDER_ID/auto-assign
+Authorization: Bearer {{ownerToken}}
+
+### 30. Owner: orders that auto mode could not assign
+GET {{baseUrl}}/orders?needsManualAssign=true
+Authorization: Bearer {{ownerToken}}
+
+### 31. Owner: a rider's planned route
+GET {{baseUrl}}/riders/PASTE_RIDER_ID/route
+Authorization: Bearer {{ownerToken}}
+
+### 32. Rider: my route (stops in order, with ETAs)
+GET {{baseUrl}}/me/route
+Authorization: Bearer {{riderToken}}

@@ -1,7 +1,7 @@
 'use client';
 
 import { canTransition, isFinalStatus, ORDER_STATUSES, type OrderStatus } from '@routekart/shared';
-import { MapPin, Phone } from 'lucide-react';
+import { Link2, MapPin, Phone } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ErrorState } from '@/components/states';
@@ -19,15 +19,24 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useChangeOrderStatus, useOrder } from '@/hooks/use-orders';
 import { useRiders } from '@/hooks/use-riders';
+import { WEB_URL } from '@/lib/env';
 import { formatDateTime, formatPaise, ORDER_STATUS_LABEL } from '@/lib/format';
 import type { Order, RiderRow } from '@/lib/types';
 import { useCurrentUser } from '@/providers/auth-provider';
 import { AssignRiderSelect } from './assign-rider-select';
+import { FarDeliveryBadge, NeedsAssignBadge, ProofDetails } from './proof-section';
+import { SuggestRidersButton } from './suggest-riders';
 
 /** Button text for moving an order to each status. ASSIGNED uses the rider dropdown instead. */
 const ACTION_LABEL: Partial<Record<OrderStatus, string>> = {
@@ -42,7 +51,8 @@ const ACTION_LABEL: Partial<Record<OrderStatus, string>> = {
 /** Turns statusHistory's `by` (a user id) into a name we can show. */
 function useNameForUser(riders: RiderRow[] | undefined) {
   const { user } = useCurrentUser();
-  return (userId: string): string => {
+  return (userId: string | undefined): string => {
+    if (!userId) return 'RouteKart (auto-assign)';
     if (userId === user.id) return `${user.name} (you)`;
     const rider = riders?.find((r) => r.userId === userId);
     if (rider) return `${rider.name ?? 'Rider'} (rider)`;
@@ -53,13 +63,23 @@ function useNameForUser(riders: RiderRow[] | undefined) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-2">
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
+      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        {title}
+      </h3>
       {children}
     </section>
   );
 }
 
-function CancelButton({ onConfirm, disabled, orderNo }: { onConfirm: () => void; disabled: boolean; orderNo: string }) {
+function CancelButton({
+  onConfirm,
+  disabled,
+  orderNo,
+}: {
+  onConfirm: () => void;
+  disabled: boolean;
+  orderNo: string;
+}) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -71,12 +91,16 @@ function CancelButton({ onConfirm, disabled, orderNo }: { onConfirm: () => void;
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel order {orderNo}?</AlertDialogTitle>
           <AlertDialogDescription>
-            A cancelled order cannot be changed again. If a rider has it, it is taken off their list.
+            A cancelled order cannot be changed again. If a rider has it, it is taken off their
+            list.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep order</AlertDialogCancel>
-          <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={onConfirm}>
+          <AlertDialogAction
+            className="bg-destructive text-white hover:bg-destructive/90"
+            onClick={onConfirm}
+          >
             Yes, cancel it
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -90,7 +114,12 @@ function StatusActions({ order }: { order: Order }) {
   const [note, setNote] = useState('');
 
   if (isFinalStatus(order.status)) {
-    return <p className="text-sm text-muted-foreground">This order is {ORDER_STATUS_LABEL[order.status].toLowerCase()}. It cannot be changed any more.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        This order is {ORDER_STATUS_LABEL[order.status].toLowerCase()}. It cannot be changed any
+        more.
+      </p>
+    );
   }
 
   const next = ORDER_STATUSES.filter((to) => canTransition(order.status, to));
@@ -110,7 +139,10 @@ function StatusActions({ order }: { order: Order }) {
       {next.includes('ASSIGNED') ? (
         <div className="grid gap-1.5">
           <Label>Assign to</Label>
-          <AssignRiderSelect order={order} className="w-full" />
+          <div className="flex gap-2">
+            <AssignRiderSelect order={order} className="flex-1" />
+            <SuggestRidersButton order={order} className="h-9" />
+          </div>
         </div>
       ) : null}
       {next.some((s) => s !== 'ASSIGNED') ? (
@@ -131,7 +163,12 @@ function StatusActions({ order }: { order: Order }) {
               .filter((to) => to !== 'ASSIGNED')
               .map((to) =>
                 to === 'CANCELLED' ? (
-                  <CancelButton key={to} orderNo={order.orderNo} disabled={changeStatus.isPending} onConfirm={() => move(to)} />
+                  <CancelButton
+                    key={to}
+                    orderNo={order.orderNo}
+                    disabled={changeStatus.isPending}
+                    onConfirm={() => move(to)}
+                  />
                 ) : (
                   <Button
                     key={to}
@@ -150,6 +187,38 @@ function StatusActions({ order }: { order: Order }) {
   );
 }
 
+/** The customer's public tracking link. NEXT_PUBLIC_WEB_URL if set, else this site. */
+function trackingLink(token: string): string {
+  return `${WEB_URL || window.location.origin}/track/${token}`;
+}
+
+function CopyTrackingLink({ token }: { token: string | undefined }) {
+  const copy = async () => {
+    if (!token) return;
+    try {
+      await navigator.clipboard.writeText(trackingLink(token));
+      toast.success('Tracking link copied');
+    } catch {
+      // Clipboard needs https or localhost; show the link so it can be copied by hand.
+      toast.message('Copy this tracking link', {
+        description: trackingLink(token),
+        duration: 15_000,
+      });
+    }
+  };
+  return (
+    <Button
+      variant="outline"
+      className="w-fit"
+      disabled={!token}
+      title={token ? undefined : 'This order was made before tracking links existed'}
+      onClick={() => void copy()}
+    >
+      <Link2 /> Copy tracking link
+    </Button>
+  );
+}
+
 function OrderDetails({ order }: { order: Order }) {
   const riders = useRiders();
   const nameFor = useNameForUser(riders.data);
@@ -161,7 +230,10 @@ function OrderDetails({ order }: { order: Order }) {
       <Section title="Customer">
         <div className="grid gap-1 text-sm">
           <p className="font-medium">{order.customer.name}</p>
-          <a href={`tel:${order.customer.phone}`} className="flex w-fit items-center gap-1.5 hover:underline">
+          <a
+            href={`tel:${order.customer.phone}`}
+            className="flex w-fit items-center gap-1.5 hover:underline"
+          >
             <Phone className="size-3.5" aria-hidden /> {order.customer.phone}
           </a>
           <p className="text-muted-foreground">{order.customer.address}</p>
@@ -172,9 +244,11 @@ function OrderDetails({ order }: { order: Order }) {
               rel="noreferrer"
               className="flex w-fit items-center gap-1.5 text-xs hover:underline"
             >
-              <MapPin className="size-3.5" aria-hidden /> {location[1]}, {location[0]} (open in Maps)
+              <MapPin className="size-3.5" aria-hidden /> {location[1]}, {location[0]} (open in
+              Maps)
             </a>
           ) : null}
+          <CopyTrackingLink token={order.trackingToken} />
         </div>
       </Section>
 
@@ -196,8 +270,20 @@ function OrderDetails({ order }: { order: Order }) {
       </Section>
 
       <Section title="Rider">
-        <p className="text-sm">{rider ? `${rider.name} · ${rider.phone}` : order.riderId ? 'Assigned rider' : 'Not assigned yet'}</p>
+        <p className="text-sm">
+          {rider
+            ? `${rider.name} · ${rider.phone}`
+            : order.riderId
+              ? 'Assigned rider'
+              : 'Not assigned yet'}
+        </p>
       </Section>
+
+      {order.status === 'DELIVERED' ? (
+        <Section title="Proof of delivery">
+          <ProofDetails order={order} />
+        </Section>
+      ) : null}
 
       <Section title="Next step">
         <StatusActions order={order} />
@@ -207,7 +293,10 @@ function OrderDetails({ order }: { order: Order }) {
         <ol className="relative ml-2 border-l">
           {order.statusHistory.map((h, i) => (
             <li key={i} className="mb-4 ml-4 last:mb-0">
-              <span className="absolute -left-1.5 mt-1.5 size-3 rounded-full border-2 border-background bg-foreground/70" aria-hidden />
+              <span
+                className="absolute -left-1.5 mt-1.5 size-3 rounded-full border-2 border-background bg-foreground/70"
+                aria-hidden
+              />
               <p className="text-sm font-medium">
                 {h.from ? `${ORDER_STATUS_LABEL[h.from]} → ` : ''}
                 {ORDER_STATUS_LABEL[h.to]}
@@ -235,12 +324,16 @@ export function OrderDrawer({ orderId, onClose }: { orderId: string | null; onCl
             {order.data ? (
               <>
                 {order.data.orderNo} <OrderStatusBadge status={order.data.status} />
+                <FarDeliveryBadge order={order.data} />
+                <NeedsAssignBadge order={order.data} />
               </>
             ) : (
               'Order'
             )}
           </SheetTitle>
-          <SheetDescription>{order.data ? `Created ${formatDateTime(order.data.createdAt)}` : 'Loading order…'}</SheetDescription>
+          <SheetDescription>
+            {order.data ? `Created ${formatDateTime(order.data.createdAt)}` : 'Loading order…'}
+          </SheetDescription>
         </SheetHeader>
         {order.isPending ? (
           <div className="grid gap-4 px-4" aria-busy="true">

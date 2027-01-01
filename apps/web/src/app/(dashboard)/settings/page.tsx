@@ -1,6 +1,7 @@
 'use client';
 
 import { PageHeader } from '@/components/app-shell';
+import { AssignmentSettings } from '@/components/settings/assignment-settings';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCurrentUser } from '@/providers/auth-provider';
 
@@ -19,7 +20,10 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Your shop and account. Editing comes in a later version." />
+      <PageHeader
+        title="Settings"
+        description="Your shop, your account and how orders are assigned."
+      />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -48,6 +52,7 @@ export default function SettingsPage() {
             </dl>
           </CardContent>
         </Card>
+        <AssignmentSettings />
       </div>
     </>
   );

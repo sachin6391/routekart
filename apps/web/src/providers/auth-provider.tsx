@@ -2,7 +2,15 @@
 
 import type { CreateBusinessInput, LoginInput } from '@routekart/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api-client';
 import { networkError, toApiError } from '@/lib/api-error';
@@ -19,6 +27,8 @@ interface AuthContextValue {
   login: (input: LoginInput) => Promise<void>;
   register: (input: CreateBusinessInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** After the shop's details or settings change. */
+  updateBusiness: (business: Business) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -46,7 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   // On page load: try the refresh cookie. If it works, we are still logged in.
+  // Not on the public tracking page: customers have no session there.
   useEffect(() => {
+    if (window.location.pathname.startsWith('/track/')) return;
     let cancelled = false;
     (async () => {
       const token = await refreshAccessToken();
@@ -70,7 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onSessionExpired(() => {
         setState((prev) => {
-          if (prev.status === 'authenticated') toast.error('Your session has ended. Please log in again.');
+          if (prev.status === 'authenticated')
+            toast.error('Your session has ended. Please log in again.');
           return { status: 'unauthenticated' };
         });
         queryClient.clear();
@@ -97,7 +110,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'unauthenticated' });
   }, [queryClient]);
 
-  const value = useMemo(() => ({ state, login, register, logout }), [state, login, register, logout]);
+  const updateBusiness = useCallback((business: Business) => {
+    setState((prev) => (prev.status === 'authenticated' ? { ...prev, business } : prev));
+  }, []);
+
+  const value = useMemo(
+    () => ({ state, login, register, logout, updateBusiness }),
+    [state, login, register, logout, updateBusiness],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

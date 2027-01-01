@@ -48,7 +48,14 @@ async function issueRefreshToken(subject: TokenSubject, session?: ClientSession)
   );
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000);
   await RefreshTokenModel.create(
-    [{ userId: subject.userId, businessId: subject.businessId, tokenHash: hashToken(token), expiresAt }],
+    [
+      {
+        userId: subject.userId,
+        businessId: subject.businessId,
+        tokenHash: hashToken(token),
+        expiresAt,
+      },
+    ],
     { session },
   );
   return token;
@@ -66,7 +73,10 @@ export async function issueTokenPair(
 }
 
 /** Checks the signature and expiry. Does not check revocation. */
-export function verifyRefreshToken(token: string, options: { ignoreExpiration?: boolean } = {}): RefreshPayload {
+export function verifyRefreshToken(
+  token: string,
+  options: { ignoreExpiration?: boolean } = {},
+): RefreshPayload {
   try {
     const decoded = jwt.verify(token, env.JWT_REFRESH_SECRET, options);
     return refreshPayloadSchema.parse(decoded);

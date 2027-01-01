@@ -48,3 +48,37 @@ export const RIDER_STATUS_CLASS: Record<RiderStatus, string> = {
   available: 'bg-green-50 text-green-700 border-green-200',
   busy: 'bg-amber-50 text-amber-800 border-amber-200',
 };
+
+/** "20 s ago", "5 min ago", "3 h ago", or a date. */
+export function formatAgo(iso: string | null, now: number): string {
+  if (!iso) return 'never';
+  const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (seconds < 60) return `${seconds} s ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
+  return formatDateTime(iso);
+}
+
+/** Speed from the API is in m/s. */
+export const formatSpeedKmh = (metresPerSecond: number | null): string =>
+  metresPerSecond === null ? '–' : `${Math.round(metresPerSecond * 3.6)} km/h`;
+
+export const formatBattery = (battery: number | null): string =>
+  battery === null ? '–' : `${Math.round(battery)}%`;
+
+/** Marker and dot colours on the live map. */
+export const RIDER_STATUS_COLOR: Record<RiderStatus, string> = {
+  available: '#16a34a',
+  busy: '#ea580c',
+  offline: '#71717a',
+};
+
+const time = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
+/** "4:32 PM" (IST). */
+export const formatTime = (iso: string): string => time.format(new Date(iso)).toUpperCase();

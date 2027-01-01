@@ -1,7 +1,13 @@
 'use client';
 
 import { toast } from 'sonner';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useAssignOrder } from '@/hooks/use-orders';
 import { isAssignable, useRiders } from '@/hooks/use-riders';
 import type { Order } from '@/lib/types';
@@ -30,7 +36,11 @@ export function AssignRiderSelect({ order, className }: { order: Order; classNam
 
   return (
     <Select value="" onValueChange={onAssign} disabled={available.length === 0 || assign.isPending}>
-      <SelectTrigger size="sm" className={className ?? 'w-40'} aria-label={`Assign a rider to ${order.orderNo}`}>
+      <SelectTrigger
+        size="sm"
+        className={className ?? 'w-40'}
+        aria-label={`Assign a rider to ${order.orderNo}`}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

@@ -47,7 +47,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (state.status === 'unauthenticated') router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (state.status === 'unauthenticated')
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [state.status, router, pathname]);
 
   if (state.status !== 'authenticated') return <FullPageSkeleton />;

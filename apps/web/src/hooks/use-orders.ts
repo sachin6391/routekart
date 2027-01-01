@@ -1,8 +1,16 @@
 'use client';
 
-import type { ChangeOrderStatusInput, CreateOrderInput, OrderStatus } from '@routekart/shared';
+import {
+  SOCKET_EVENTS,
+  type BusinessOrderUpdate,
+  type ChangeOrderStatusInput,
+  type CreateOrderInput,
+  type OrderStatus,
+} from '@routekart/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { apiFetch } from '@/lib/api-client';
+import { acquireSocket, releaseSocket } from '@/lib/socket';
 import type { Order, Page } from '@/lib/types';
 import { ridersKey } from './use-riders';
 
@@ -11,6 +19,8 @@ export interface OrderFilters {
   riderId?: string;
   /** YYYY-MM-DD, India time */
   date?: string;
+  /** Only flagged orders (far deliveries). */
+  flagged?: 'true';
   page: number;
   limit: number;
 }
@@ -47,7 +57,8 @@ function useRefreshAfterOrderChange() {
 export function useCreateOrder() {
   const refresh = useRefreshAfterOrderChange();
   return useMutation({
-    mutationFn: (input: CreateOrderInput) => apiFetch<Order>('/orders', { method: 'POST', body: input }),
+    mutationFn: (input: CreateOrderInput) =>
+      apiFetch<Order>('/orders', { method: 'POST', body: input }),
     onSuccess: refresh,
   });
 }
@@ -68,4 +79,28 @@ export function useChangeOrderStatus() {
       apiFetch<Order>(`/orders/${orderId}/status`, { method: 'POST', body: input }),
     onSuccess: refresh,
   });
+}
+
+/**
+ * Live order changes (e.g. a rider delivered): reloads the list and that order. Also reloads
+ * after a reconnect, for anything missed meanwhile.
+ */
+export function useOrderEvents() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const socket = acquireSocket();
+    const onUpdate = (update: BusinessOrderUpdate) => {
+      void qc.invalidateQueries({ queryKey: ordersKey });
+      void qc.invalidateQueries({ queryKey: orderKey(update.orderId) });
+      void qc.invalidateQueries({ queryKey: ridersKey });
+    };
+    const onReconnect = () => void qc.invalidateQueries({ queryKey: ordersKey });
+    socket.on(SOCKET_EVENTS.BUSINESS_ORDER_UPDATE, onUpdate);
+    socket.io.on('reconnect', onReconnect);
+    return () => {
+      socket.off(SOCKET_EVENTS.BUSINESS_ORDER_UPDATE, onUpdate);
+      socket.io.off('reconnect', onReconnect);
+      releaseSocket();
+    };
+  }, [qc]);
 }

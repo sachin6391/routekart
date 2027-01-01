@@ -33,7 +33,11 @@ export interface ApiResult {
 }
 
 /** Server-to-server call to the API. Passes the browser's IP on for the API's logs and rate limits. */
-export async function postToApi(path: string, payload: unknown, req: NextRequest): Promise<ApiResult> {
+export async function postToApi(
+  path: string,
+  payload: unknown,
+  req: NextRequest,
+): Promise<ApiResult> {
   const forwardedFor = req.headers.get('x-forwarded-for');
   try {
     const res = await fetch(API_URL + path, {
@@ -45,12 +49,20 @@ export async function postToApi(path: string, payload: unknown, req: NextRequest
       body: JSON.stringify(payload ?? {}),
       cache: 'no-store',
     });
-    const body = res.status === 204 ? null : ((await res.json().catch(() => null)) as Record<string, unknown> | null);
+    const body =
+      res.status === 204
+        ? null
+        : ((await res.json().catch(() => null)) as Record<string, unknown> | null);
     return { status: res.status, body };
   } catch {
     return {
       status: 502,
-      body: { error: { code: 'API_UNREACHABLE', message: 'Cannot reach the API. Check that it is running.' } },
+      body: {
+        error: {
+          code: 'API_UNREACHABLE',
+          message: 'Cannot reach the API. Check that it is running.',
+        },
+      },
     };
   }
 }

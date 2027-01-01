@@ -1,6 +1,11 @@
 import type { OrderStatus, RiderStatus } from '@routekart/shared';
 import { Badge } from '@/components/ui/badge';
-import { ORDER_STATUS_CLASS, ORDER_STATUS_LABEL, RIDER_STATUS_CLASS, RIDER_STATUS_LABEL } from '@/lib/format';
+import {
+  ORDER_STATUS_CLASS,
+  ORDER_STATUS_LABEL,
+  RIDER_STATUS_CLASS,
+  RIDER_STATUS_LABEL,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {

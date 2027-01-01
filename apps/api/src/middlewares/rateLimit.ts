@@ -14,3 +14,20 @@ export const authRateLimit = rateLimit({
     });
   },
 });
+
+/**
+ * For the public tracking page: 60 requests per IP per minute (the page polls only as a
+ * fallback when its socket is down). Off in tests.
+ */
+export const trackRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.NODE_ENV === 'test',
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again in a minute.' },
+    });
+  },
+});

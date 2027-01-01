@@ -22,8 +22,16 @@ describe('register + login flow', () => {
       })
       .expect(201);
 
-    expect(res.body.business).toMatchObject({ name: 'Gupta Kirana Store', slug: 'gupta-kirana-store', phone: '9876543210' });
-    expect(res.body.user).toMatchObject({ name: 'Anil Gupta', role: 'owner', businessId: res.body.business.id });
+    expect(res.body.business).toMatchObject({
+      name: 'Gupta Kirana Store',
+      slug: 'gupta-kirana-store',
+      phone: '9876543210',
+    });
+    expect(res.body.user).toMatchObject({
+      name: 'Anil Gupta',
+      role: 'owner',
+      businessId: res.body.business.id,
+    });
     expect(res.body.user.passwordHash).toBeUndefined();
     expect(res.body.accessToken).toEqual(expect.any(String));
     expect(res.body.refreshToken).toEqual(expect.any(String));
@@ -31,7 +39,10 @@ describe('register + login flow', () => {
 
   it('logs in with phone + password and the access token works', async () => {
     const biz = await registerBusiness();
-    const res = await api().post('/auth/login').send({ phone: biz.ownerPhone, password: PASSWORD }).expect(200);
+    const res = await api()
+      .post('/auth/login')
+      .send({ phone: biz.ownerPhone, password: PASSWORD })
+      .expect(200);
 
     expect(res.body.user.role).toBe('owner');
     expect(res.body.accessTokenExpiresIn).toBe(900);
@@ -40,8 +51,12 @@ describe('register + login flow', () => {
 
   it('rejects a wrong password and an unknown phone with the same 401', async () => {
     const biz = await registerBusiness();
-    const wrongPassword = await api().post('/auth/login').send({ phone: biz.ownerPhone, password: 'nope-nope' });
-    const unknownPhone = await api().post('/auth/login').send({ phone: nextPhone(), password: PASSWORD });
+    const wrongPassword = await api()
+      .post('/auth/login')
+      .send({ phone: biz.ownerPhone, password: 'nope-nope' });
+    const unknownPhone = await api()
+      .post('/auth/login')
+      .send({ phone: nextPhone(), password: PASSWORD });
 
     expect(wrongPassword.status).toBe(401);
     expect(unknownPhone.status).toBe(401);
@@ -88,7 +103,11 @@ describe('GET /auth/me', () => {
     const res = await api().get('/auth/me').set(bearer(biz.ownerToken)).expect(200);
 
     expect(res.body.business).toMatchObject({ id: biz.businessId, name: 'Mehta Bakery' });
-    expect(res.body.user).toMatchObject({ role: 'owner', phone: biz.ownerPhone, businessId: biz.businessId });
+    expect(res.body.user).toMatchObject({
+      role: 'owner',
+      phone: biz.ownerPhone,
+      businessId: biz.businessId,
+    });
     expect(res.body.user.passwordHash).toBeUndefined();
   });
 
@@ -110,7 +129,10 @@ describe('CORS', () => {
 describe('refresh + logout', () => {
   it('rotates refresh tokens: the old one stops working', async () => {
     const biz = await registerBusiness();
-    const first = await api().post('/auth/refresh').send({ refreshToken: biz.refreshToken }).expect(200);
+    const first = await api()
+      .post('/auth/refresh')
+      .send({ refreshToken: biz.refreshToken })
+      .expect(200);
     expect(first.body.refreshToken).not.toBe(biz.refreshToken);
 
     await api().post('/auth/refresh').send({ refreshToken: biz.refreshToken }).expect(401);
@@ -118,7 +140,10 @@ describe('refresh + logout', () => {
 
   it('treats reuse of an old refresh token as theft and revokes all sessions', async () => {
     const biz = await registerBusiness();
-    const rotated = await api().post('/auth/refresh').send({ refreshToken: biz.refreshToken }).expect(200);
+    const rotated = await api()
+      .post('/auth/refresh')
+      .send({ refreshToken: biz.refreshToken })
+      .expect(200);
 
     await api().post('/auth/refresh').send({ refreshToken: biz.refreshToken }).expect(401);
     await api().post('/auth/refresh').send({ refreshToken: rotated.body.refreshToken }).expect(401);

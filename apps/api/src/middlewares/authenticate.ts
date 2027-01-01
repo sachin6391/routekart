@@ -33,7 +33,7 @@ function readBearerToken(req: Request): string {
   return header.slice('Bearer '.length).trim();
 }
 
-function verifyAccessToken(token: string): AuthContext {
+export function verifyAccessToken(token: string): AuthContext {
   let decoded: unknown;
   try {
     decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
