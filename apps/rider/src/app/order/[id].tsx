@@ -15,10 +15,10 @@ import { RIDER_ACTIONS, type Order, type OrderStatus } from '@/lib/types';
 
 type Variant = 'primary' | 'success' | 'danger';
 
-const ACTION: Record<string, { label: string; hint: string; variant: Variant }> = {
-  PICKED_UP: { label: 'Picked up', hint: 'Utha liya', variant: 'primary' },
-  OUT_FOR_DELIVERY: { label: 'Out for delivery', hint: 'Nikal gaya', variant: 'primary' },
-  FAILED: { label: 'Failed', hint: 'Nahi hua', variant: 'danger' },
+const ACTION: Record<string, { label: string; variant: Variant }> = {
+  PICKED_UP: { label: 'Picked up', variant: 'primary' },
+  OUT_FOR_DELIVERY: { label: 'Out for delivery', variant: 'primary' },
+  FAILED: { label: 'Failed', variant: 'danger' },
 };
 
 /** Buttons come from the shared state machine, limited to what a rider may set. */
@@ -45,9 +45,7 @@ export default function OrderScreen() {
         {order.paymentMode === 'COD' ? (
           <CodBadge amount={formatPaise(order.amount)} big />
         ) : (
-          <Text style={styles.prepaid}>
-            Prepaid: do not collect money{'\n'}Paisa pehle mil gaya, mat lena
-          </Text>
+          <Text style={styles.prepaid}>Prepaid: do not collect money</Text>
         )}
         <CustomerCard order={order} />
         <ItemsCard order={order} />
@@ -64,24 +62,14 @@ function CustomerCard({ order }: { order: Order }) {
   const map = () => void openUrl(mapsUrl(order));
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>Customer / Grahak</Text>
+      <Text style={styles.label}>Customer</Text>
       <Text style={styles.name}>{customer.name}</Text>
       <Text style={styles.body}>{customer.phone}</Text>
-      <Text style={styles.label}>Address / Pata</Text>
+      <Text style={styles.label}>Address</Text>
       <Text style={styles.body}>{customer.address}</Text>
       <View style={styles.buttons}>
-        <BigButton
-          label="📞 Call customer"
-          hint="Customer ko call karo"
-          variant="neutral"
-          onPress={call}
-        />
-        <BigButton
-          label="🗺️ Open in Google Maps"
-          hint="Map mein dekho"
-          variant="neutral"
-          onPress={map}
-        />
+        <BigButton label="📞 Call customer" variant="neutral" onPress={call} />
+        <BigButton label="🗺️ Open in Google Maps" variant="neutral" onPress={map} />
       </View>
     </View>
   );
@@ -90,7 +78,7 @@ function CustomerCard({ order }: { order: Order }) {
 function ItemsCard({ order }: { order: Order }) {
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>Items / Saamaan</Text>
+      <Text style={styles.label}>Items</Text>
       {order.items.map((item, i) => (
         <View key={`${item.name}-${i}`} style={styles.itemRow}>
           <Text style={[styles.body, styles.flex]}>
@@ -100,7 +88,7 @@ function ItemsCard({ order }: { order: Order }) {
         </View>
       ))}
       <View style={[styles.itemRow, styles.total]}>
-        <Text style={styles.totalText}>Total / Kul</Text>
+        <Text style={styles.totalText}>Total</Text>
         <Text style={styles.totalText}>{formatPaise(order.amount)}</Text>
       </View>
       <Text style={styles.muted}>Created {formatDateTime(order.createdAt)}</Text>
@@ -112,7 +100,7 @@ function FailureNote({ order }: { order: Order }) {
   if (order.status !== 'FAILED') return null;
   const note = [...order.statusHistory].reverse().find((h) => h.to === 'FAILED')?.note;
   if (!note) return null;
-  return <ErrorBox message={`Reason / Wajah: ${note}`} />;
+  return <ErrorBox message={`Reason: ${note}`} />;
 }
 
 function Actions({ order }: { order: Order }) {
@@ -123,13 +111,7 @@ function Actions({ order }: { order: Order }) {
   const actions = nextActions(order.status);
 
   if (order.status === 'CANCELLED') {
-    return (
-      <ErrorBox
-        message={
-          'This order was cancelled by the shop. Do not deliver it.\nYe order cancel ho gaya hai.'
-        }
-      />
-    );
+    return <ErrorBox message="This order was cancelled by the shop. Do not deliver it." />;
   }
   const canDeliver = canTransition(order.status, 'DELIVERED');
   if (actions.length === 0 && !canDeliver) return null;
@@ -141,7 +123,7 @@ function Actions({ order }: { order: Order }) {
 
   const press = (to: OrderStatus) => {
     if (!online) {
-      Alert.alert('No internet / Internet nahi hai', OFFLINE_ACTION_MESSAGE);
+      Alert.alert('No internet', OFFLINE_ACTION_MESSAGE);
       return;
     }
     if (to === 'FAILED') setFailOpen(true);
@@ -150,12 +132,11 @@ function Actions({ order }: { order: Order }) {
 
   return (
     <View style={styles.actions}>
-      <Text style={styles.label}>Update / Status badlo</Text>
+      <Text style={styles.label}>Update</Text>
       {change.isError ? <ErrorBox message={errorMessage(change.error)} /> : null}
       {canDeliver ? (
         <BigButton
           label="Deliver"
-          hint="Deliver karo"
           variant="success"
           disabled={change.isPending || !online}
           onPress={() => router.push({ pathname: '/deliver/[id]', params: { id: order.id } })}
@@ -168,7 +149,6 @@ function Actions({ order }: { order: Order }) {
           <BigButton
             key={to}
             label={a.label}
-            hint={a.hint}
             variant={a.variant}
             onPress={() => press(to)}
             loading={pending === to}
@@ -200,7 +180,7 @@ async function openUrl(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('Could not open / Khul nahi raha', url);
+    Alert.alert('Could not open', url);
   }
 }
 

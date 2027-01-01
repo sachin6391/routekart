@@ -13,7 +13,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 export function CodBadge({ amount, big }: { amount: string; big?: boolean }) {
   return (
     <Text style={[styles.cod, big && styles.codBig]}>
-      {big ? `COD: Collect ${amount}\n${amount} lena hai` : `COD ${amount}`}
+      {big ? `COD: Collect ${amount}` : `COD ${amount}`}
     </Text>
   );
 }

@@ -9,5 +9,4 @@ export function useIsOnline(): boolean {
   return isConnected !== false && isInternetReachable !== false;
 }
 
-export const OFFLINE_ACTION_MESSAGE =
-  'No internet. Connect to the internet to update this order.\nInternet nahi hai. Internet chalu karke dobara try karo.';
+export const OFFLINE_ACTION_MESSAGE = 'No internet. Connect to the internet to update this order.';

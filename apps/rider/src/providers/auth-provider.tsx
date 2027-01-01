@@ -29,7 +29,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const NOT_A_RIDER =
-  'This app is only for riders. Owners and dispatchers, please use the RouteKart website.\nYe app sirf riders ke liye hai.';
+  'This app is only for riders. Owners and dispatchers, please use the RouteKart website.';
 
 const fetchMe = () => apiFetch<CurrentUser>('/auth/me');
 
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.clear();
         setState({
           status: 'signedOut',
-          notice: 'Your session ended. Please log in again.\nDobara login karo.',
+          notice: 'Your session ended. Please log in again.',
         });
       }),
     [queryClient],

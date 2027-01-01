@@ -22,18 +22,10 @@ export async function toApiError(res: Response): Promise<ApiError> {
 }
 
 export const networkError = (): ApiError =>
-  new ApiError(
-    0,
-    'NETWORK_ERROR',
-    'Cannot reach the server. Check your internet.\nServer se connect nahi ho pa raha.',
-  );
+  new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your internet.');
 
 export const timeoutError = (): ApiError =>
-  new ApiError(
-    0,
-    'TIMEOUT',
-    'The server is taking too long. Try again.\nServer jawab nahi de raha, dobara try karo.',
-  );
+  new ApiError(0, 'TIMEOUT', 'The server is taking too long. Try again.');
 
 /** A short message a rider can read, for any thrown value. */
 export function errorMessage(err: unknown): string {

@@ -65,7 +65,7 @@ function DeliverForm({
   const ready = online && (!cod || cash);
 
   const submit = async (proof: Proof) => {
-    if (!online) return Alert.alert('No internet / Internet nahi hai', OFFLINE_ACTION_MESSAGE);
+    if (!online) return Alert.alert('No internet', OFFLINE_ACTION_MESSAGE);
     setLocationError(null);
     setLocating(true);
     let position;
@@ -96,7 +96,7 @@ function DeliverForm({
         {cod ? (
           <CashCard amount={order.amount} checked={cash} onToggle={() => setCash((c) => !c)} />
         ) : (
-          <Text style={styles.prepaid}>Prepaid: do not collect money{'\n'}Paisa mat lena</Text>
+          <Text style={styles.prepaid}>Prepaid: do not collect money</Text>
         )}
 
         {mode === 'otp' ? (
@@ -121,11 +121,7 @@ function DeliverForm({
 
         {locationError ? <ErrorBox message={locationError} /> : null}
         {!online ? <Text style={styles.offline}>{OFFLINE_ACTION_MESSAGE}</Text> : null}
-        {cod && !cash ? (
-          <Text style={styles.hint}>
-            Tick “Cash collected” first. / Pehle “Cash le liya” tick karo.
-          </Text>
-        ) : null}
+        {cod && !cash ? <Text style={styles.hint}>Tick “Cash collected” first.</Text> : null}
 
         {photoAllowed ? (
           <Pressable
@@ -138,9 +134,7 @@ function DeliverForm({
             }}
           >
             <Text style={styles.linkText}>
-              {mode === 'otp'
-                ? 'Customer has no OTP? / OTP nahi hai?'
-                : 'Use the OTP instead / OTP se karo'}
+              {mode === 'otp' ? 'Customer has no OTP?' : 'Use the OTP instead'}
             </Text>
           </Pressable>
         ) : null}
@@ -161,11 +155,7 @@ function CashCard({
   const rupees = formatPaise(amount);
   return (
     <View style={styles.cash}>
-      <Text style={styles.cashTitle}>
-        Collect {rupees}
-        {'\n'}
-        {rupees} lena hai
-      </Text>
+      <Text style={styles.cashTitle}>Collect {rupees}</Text>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
@@ -175,20 +165,15 @@ function CashCard({
         <View style={[styles.checkbox, checked && styles.checkboxOn]}>
           {checked ? <Text style={styles.tick}>✓</Text> : null}
         </View>
-        <Text style={styles.checkLabel}>Cash collected / Cash le liya</Text>
+        <Text style={styles.checkLabel}>Cash collected</Text>
       </Pressable>
     </View>
   );
 }
 
-/** Messages for the OTP errors the API sends (wrong OTP with attempts left, locked). */
+/** The API's own message covers a wrong OTP (with attempts left) and a locked one. */
 function otpErrorMessage(error: unknown): string | null {
-  if (!error) return null;
-  if (error instanceof ApiError && error.code === 'WRONG_OTP')
-    return `${error.message}\nGalat OTP. Customer se dobara poochho.`;
-  if (error instanceof ApiError && error.code === 'OTP_LOCKED')
-    return `${error.message}\nBahut baar galat OTP. Thodi der baad try karo ya dukaan ko call karo.`;
-  return errorMessage(error);
+  return error ? errorMessage(error) : null;
 }
 
 function OtpForm({
@@ -216,12 +201,12 @@ function OtpForm({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>Ask the customer for the OTP{'\n'}Customer se OTP poochho</Text>
+      <Text style={styles.label}>Ask the customer for the OTP</Text>
       <OtpInput value={otp} onChange={setOtp} disabled={busy || locked} hasError={!!message} />
       {message ? <ErrorBox message={message} /> : null}
       <BigButton
         label={locating ? 'Getting location…' : 'Deliver'}
-        hint={locating ? 'Location le rahe hain…' : 'Deliver karo'}
+        hint={locating ? 'Getting your location…' : undefined}
         variant="success"
         loading={busy}
         disabled={!ready || locked || otp.length !== OTP_LENGTH}
@@ -268,10 +253,7 @@ function PhotoForm({
   const capture = async () => {
     const shot = await takePhoto();
     if (shot.kind === 'no-permission') {
-      Alert.alert(
-        'Camera not allowed / Camera ki permission nahi',
-        'Allow the camera for RouteKart in phone Settings.\nSettings mein camera allow karo.',
-      );
+      Alert.alert('Camera not allowed', 'Allow the camera for RouteKart in phone Settings.');
       return;
     }
     if (shot.kind === 'cancelled') return;
@@ -287,18 +269,16 @@ function PhotoForm({
 
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>Take a photo of the delivery{'\n'}Delivery ki photo lo</Text>
+      <Text style={styles.label}>Take a photo of the delivery</Text>
       {upload.state === 'none' ? (
-        <BigButton label="📷 Take photo" hint="Photo lo" onPress={() => void capture()} />
+        <BigButton label="📷 Take photo" onPress={() => void capture()} />
       ) : (
         <View style={styles.photoBox}>
           <Image source={{ uri: upload.uri }} style={styles.photo} resizeMode="cover" />
           {uploading ? (
             <View style={styles.progressRow}>
               <ActivityIndicator color={colors.primary} />
-              <Text style={styles.body}>
-                Uploading {Math.round(upload.progress * 100)}% / Upload ho raha hai
-              </Text>
+              <Text style={styles.body}>Uploading {Math.round(upload.progress * 100)}%</Text>
             </View>
           ) : null}
           {uploading ? (
@@ -306,20 +286,17 @@ function PhotoForm({
               <View style={[styles.progressFill, { width: `${upload.progress * 100}%` }]} />
             </View>
           ) : null}
-          {upload.state === 'done' ? (
-            <Text style={styles.ok}>✓ Photo uploaded / Ho gaya</Text>
-          ) : null}
+          {upload.state === 'done' ? <Text style={styles.ok}>✓ Photo uploaded</Text> : null}
           {upload.state === 'failed' ? <ErrorBox message={upload.message} /> : null}
           <View style={styles.buttonRow}>
             {upload.state === 'failed' ? (
               <View style={styles.flex}>
-                <BigButton label="Try again" hint="Dobara" onPress={() => void start(upload.uri)} />
+                <BigButton label="Try again" onPress={() => void start(upload.uri)} />
               </View>
             ) : null}
             <View style={styles.flex}>
               <BigButton
                 label="Retake"
-                hint="Nayi photo"
                 variant="neutral"
                 disabled={uploading || busy}
                 onPress={() => void capture()}
@@ -329,7 +306,7 @@ function PhotoForm({
         </View>
       )}
 
-      <Text style={styles.label}>What happened? / Kya hua?</Text>
+      <Text style={styles.label}>What happened?</Text>
       <TextInput
         value={note}
         onChangeText={setNote}
@@ -343,7 +320,7 @@ function PhotoForm({
       {error ? <ErrorBox message={errorMessage(error)} /> : null}
       <BigButton
         label={locating ? 'Getting location…' : 'Deliver'}
-        hint={locating ? 'Location le rahe hain…' : 'Deliver karo'}
+        hint={locating ? 'Getting your location…' : undefined}
         variant="success"
         loading={busy}
         disabled={!ready || upload.state !== 'done' || !noteOk}
@@ -360,18 +337,17 @@ function Success({ result }: { result: DeliverResponse }) {
       <View style={styles.bigTick}>
         <Text style={styles.bigTickText}>✓</Text>
       </View>
-      <Text style={styles.doneTitle}>Delivered!{'\n'}De diya!</Text>
+      <Text style={styles.doneTitle}>Delivered!</Text>
       <Text style={styles.body}>Order #{result.order.orderNo}</Text>
       {result.farDelivery ? (
         <View style={styles.warning}>
           <Text style={styles.warningText}>
             You were {result.distanceMeters} m from the customer’s location. The shop will see this.
-            {'\n'}Aap customer ki location se {result.distanceMeters} m door the.
           </Text>
         </View>
       ) : null}
       <View style={styles.fullWidth}>
-        <BigButton label="Next order" hint="Agla order" onPress={() => router.dismissTo('/')} />
+        <BigButton label="Next order" onPress={() => router.dismissTo('/')} />
       </View>
     </View>
   );
@@ -380,10 +356,10 @@ function Success({ result }: { result: DeliverResponse }) {
 function NotOutForDelivery() {
   return (
     <View style={styles.center}>
-      <Text style={styles.doneTitle}>Not out for delivery{'\n'}Abhi deliver nahi kar sakte</Text>
+      <Text style={styles.doneTitle}>Not out for delivery</Text>
       <Text style={styles.body}>Mark the order “Out for delivery” first.</Text>
       <View style={styles.fullWidth}>
-        <BigButton label="Back" hint="Wapas" variant="neutral" onPress={() => router.back()} />
+        <BigButton label="Back" variant="neutral" onPress={() => router.back()} />
       </View>
     </View>
   );

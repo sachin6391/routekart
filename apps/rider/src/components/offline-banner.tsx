@@ -10,7 +10,7 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <View style={[styles.banner, { paddingTop: insets.top + 8 }]} accessibilityRole="alert">
-      <Text style={styles.text}>No internet / Internet nahi hai</Text>
+      <Text style={styles.text}>No internet</Text>
       <Text style={styles.small}>You can look at orders, but cannot update them.</Text>
     </View>
   );

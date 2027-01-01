@@ -54,15 +54,7 @@ export default function PhoneHelpScreen() {
         Some phones stop apps in the background to save battery. Then your location stops when the
         screen locks. Do these steps once.
       </Text>
-      <Text style={styles.lead}>
-        Kuch phone battery bachane ke liye background apps band kar dete hain. Ye steps ek baar kar
-        lo.
-      </Text>
-      <BigButton
-        label="Open RouteKart settings"
-        hint="App settings kholo"
-        onPress={() => void Linking.openSettings()}
-      />
+      <BigButton label="Open RouteKart settings" onPress={() => void Linking.openSettings()} />
       {BRANDS.map((brand) => (
         <View key={brand.name} style={styles.card}>
           <Text style={styles.brand}>{brand.name}</Text>

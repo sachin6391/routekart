@@ -3,7 +3,7 @@ import { errorMessage } from '@/lib/api-error';
 import { colors, font, GAP } from '@/lib/theme';
 import { BigButton } from './big-button';
 
-export function Loading({ label = 'Loading… / Load ho raha hai…' }: { label?: string }) {
+export function Loading({ label = 'Loading…' }: { label?: string }) {
   return (
     <View style={styles.center}>
       <ActivityIndicator size="large" color={colors.primary} />
@@ -15,9 +15,9 @@ export function Loading({ label = 'Loading… / Load ho raha hai…' }: { label?
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <View style={styles.center}>
-      <Text style={styles.title}>Something went wrong / Kuch gadbad hai</Text>
+      <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.message}>{errorMessage(error)}</Text>
-      {onRetry ? <BigButton label="Try again" hint="Dobara try karo" onPress={onRetry} /> : null}
+      {onRetry ? <BigButton label="Try again" onPress={onRetry} /> : null}
     </View>
   );
 }

@@ -26,7 +26,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen
           name="index"
-          options={{ title: 'Today / Aaj', tabBarLabel: 'Today / Aaj', tabBarIcon: icon('📦') }}
+          options={{ title: 'Today', tabBarLabel: 'Today', tabBarIcon: icon('📦') }}
         />
         <Tabs.Screen
           name="profile"

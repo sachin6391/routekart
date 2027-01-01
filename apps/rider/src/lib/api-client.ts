@@ -92,7 +92,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     const token = await refreshAccessToken();
     if (!token) {
       await endSession();
-      throw new ApiError(401, 'SESSION_ENDED', 'Please log in again.\nDobara login karo.');
+      throw new ApiError(401, 'SESSION_ENDED', 'Please log in again.');
     }
     res = await send(path, options, token);
     if (res.status === 401) await endSession();

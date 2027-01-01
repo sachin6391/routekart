@@ -4,10 +4,10 @@ import { colors, font, GAP, RADIUS, TOUCH } from '@/lib/theme';
 import { BigButton } from './big-button';
 
 const REASONS = [
-  { key: 'not_available', label: 'Customer not available', hint: 'Customer nahi mila' },
-  { key: 'wrong_address', label: 'Wrong address', hint: 'Galat address' },
-  { key: 'refused', label: 'Customer refused', hint: 'Customer ne mana kiya' },
-  { key: 'other', label: 'Other', hint: 'Kuch aur' },
+  { key: 'not_available', label: 'Customer not available' },
+  { key: 'wrong_address', label: 'Wrong address' },
+  { key: 'refused', label: 'Customer refused' },
+  { key: 'other', label: 'Other' },
 ] as const;
 
 type ReasonKey = (typeof REASONS)[number]['key'];
@@ -47,7 +47,7 @@ export function FailReasonModal({ visible, onCancel, onConfirm }: FailReasonModa
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.title}>Why did it fail?{'\n'}Kyun nahi hua?</Text>
+          <Text style={styles.title}>Why did it fail?</Text>
           {REASONS.map((r) => (
             <Pressable
               key={r.key}
@@ -60,13 +60,12 @@ export function FailReasonModal({ visible, onCancel, onConfirm }: FailReasonModa
                 {reason === r.key ? '◉ ' : '○ '}
                 {r.label}
               </Text>
-              <Text style={styles.optionHint}>{r.hint}</Text>
             </Pressable>
           ))}
           {reason === 'other' ? (
             <TextInput
               style={styles.input}
-              placeholder="Write the reason / Wajah likho"
+              placeholder="Write the reason"
               placeholderTextColor={colors.muted}
               value={other}
               onChangeText={setOther}
@@ -75,14 +74,8 @@ export function FailReasonModal({ visible, onCancel, onConfirm }: FailReasonModa
               multiline
             />
           ) : null}
-          <BigButton
-            label="Mark as failed"
-            hint="Failed kar do"
-            variant="danger"
-            disabled={!note}
-            onPress={confirm}
-          />
-          <BigButton label="Go back" hint="Wapas jao" variant="neutral" onPress={close} />
+          <BigButton label="Mark as failed" variant="danger" disabled={!note} onPress={confirm} />
+          <BigButton label="Go back" variant="neutral" onPress={close} />
         </ScrollView>
       </View>
     </Modal>
@@ -119,7 +112,6 @@ const styles = StyleSheet.create({
   },
   optionOn: { borderColor: colors.danger, backgroundColor: '#FEF2F2' },
   optionText: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  optionHint: { fontSize: font.small, color: colors.muted, marginLeft: 22 },
   input: {
     minHeight: TOUCH * 1.5,
     borderWidth: 2,

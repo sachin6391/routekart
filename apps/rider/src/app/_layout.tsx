@@ -25,7 +25,7 @@ function makeQueryClient() {
 
 function RootStack() {
   const { state } = useAuth();
-  if (state.status === 'loading') return <Loading label="Starting… / Shuru ho raha hai…" />;
+  if (state.status === 'loading') return <Loading label="Starting…" />;
   const signedIn = state.status === 'signedIn';
   return (
     <Stack

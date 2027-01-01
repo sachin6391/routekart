@@ -56,7 +56,7 @@ export function DutyCard() {
   const begin = () =>
     run(async () => {
       if (!online) {
-        Alert.alert('No internet / Internet nahi hai', OFFLINE_ACTION_MESSAGE);
+        Alert.alert('No internet', OFFLINE_ACTION_MESSAGE);
         return;
       }
       const foreground = await requestForegroundLocation();
@@ -86,8 +86,8 @@ export function DutyCard() {
   };
 
   const confirmStop = () =>
-    Alert.alert('Stop duty? / Duty band karni hai?', 'Your location will stop going to the shop.', [
-      { text: 'No / Nahi', style: 'cancel' },
+    Alert.alert('Stop duty?', 'Your location will stop going to the shop.', [
+      { text: 'No', style: 'cancel' },
       {
         text: 'Stop duty',
         style: 'destructive',
@@ -105,21 +105,12 @@ export function DutyCard() {
 
   return (
     <View style={[styles.card, tracking.onDuty ? styles.cardOn : styles.cardOff]}>
-      <Text style={styles.title}>
-        {tracking.onDuty ? '🟢 On duty / Duty par' : '⚪ Off duty / Duty band'}
-      </Text>
+      <Text style={styles.title}>{tracking.onDuty ? '🟢 On duty' : '⚪ Off duty'}</Text>
       {tracking.onDuty ? (
-        <BigButton
-          label="Stop duty"
-          hint="Duty band"
-          variant="danger"
-          onPress={confirmStop}
-          loading={busy}
-        />
+        <BigButton label="Stop duty" variant="danger" onPress={confirmStop} loading={busy} />
       ) : (
         <BigButton
           label="Start duty"
-          hint="Duty shuru"
           variant="success"
           onPress={() => void begin()}
           loading={busy}
@@ -142,21 +133,13 @@ function TrackingStatus() {
 
   return (
     <View style={styles.status}>
-      <Row
-        label="GPS"
-        value={gpsOk ? 'On / Chalu' : gps.servicesOn ? 'Starting… / Shuru ho raha' : 'Off / Band'}
-        bad={!gpsOk}
-      />
+      <Row label="GPS" value={gpsOk ? 'On' : gps.servicesOn ? 'Starting…' : 'Off'} bad={!gpsOk} />
       <Row
         label="Mode"
         value={tracking.adaptive.mode === 'moving' ? 'Moving (every 5 s)' : 'Stopped (every 60 s)'}
       />
-      <Row label="Last sent / Bheja" value={formatAgo(tracking.lastSentAt, now)} />
-      <Row
-        label="Waiting to send / Baaki"
-        value={String(tracking.pending)}
-        bad={tracking.pending > 0}
-      />
+      <Row label="Last sent" value={formatAgo(tracking.lastSentAt, now)} />
+      <Row label="Waiting to send" value={String(tracking.pending)} bad={tracking.pending > 0} />
       <Row label="Battery" value={battery >= 0 ? `${Math.round(battery * 100)}%` : '–'} />
       {tracking.lastError && tracking.pending > 0 ? (
         <Text style={styles.small}>Last problem: {tracking.lastError.split('\n')[0]}</Text>

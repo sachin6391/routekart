@@ -74,7 +74,7 @@ RouteKart has three apps that share one API:
 
 **Rider app**
 
-- Big buttons, high contrast, English + Hinglish labels ("Picked up / Utha liya").
+- Big buttons, high contrast, simple English only (no Hindi or Hinglish text).
 - Duty on/off, phone-settings help for battery savers, and an offline banner (status changes are blocked while offline).
 
 **Background jobs**

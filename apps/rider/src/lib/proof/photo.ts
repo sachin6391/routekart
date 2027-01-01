@@ -51,7 +51,7 @@ interface CloudinaryResponse {
 }
 
 function uploadError(message: string): ApiError {
-  return new ApiError(0, 'UPLOAD_FAILED', `${message}\nPhoto upload nahi hua, dobara try karo.`);
+  return new ApiError(0, 'UPLOAD_FAILED', message);
 }
 
 /**

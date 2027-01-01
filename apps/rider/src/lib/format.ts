@@ -21,15 +21,15 @@ const dateTime = new Intl.DateTimeFormat('en-IN', {
 export const formatTime = (iso: string): string => time.format(new Date(iso));
 export const formatDateTime = (iso: string): string => dateTime.format(new Date(iso));
 
-/** English / Hinglish, as riders say it. */
+/** Order statuses, as riders say them. */
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   CREATED: 'New',
-  ASSIGNED: 'To pick up / Uthana hai',
-  PICKED_UP: 'Picked up / Utha liya',
-  OUT_FOR_DELIVERY: 'On the way / Raaste mein',
-  DELIVERED: 'Delivered / De diya',
-  FAILED: 'Failed / Nahi hua',
-  CANCELLED: 'Cancelled / Cancel',
+  ASSIGNED: 'To pick up',
+  PICKED_UP: 'Picked up',
+  OUT_FOR_DELIVERY: 'On the way',
+  DELIVERED: 'Delivered',
+  FAILED: 'Failed',
+  CANCELLED: 'Cancelled',
 };
 
 export const STATUS_COLOR: Record<OrderStatus, { bg: string; text: string }> = {

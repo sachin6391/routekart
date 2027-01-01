@@ -76,7 +76,7 @@ middlewares/  auth, validation, error handling
 - **Tokens** in `expo-secure-store` (`src/lib/token-store.ts`), never AsyncStorage. One client, `apiFetch` (`src/lib/api-client.ts`): refresh once on 401, shared refresh promise, a network error never logs the rider out.
 - **Only role `rider`** may stay logged in; any other role is logged out with a clear message.
 - **Status buttons** = `RIDER_ACTIONS` (mirrors the API's rider list) filtered by `canTransition`. Delivered and Failed ask for confirmation; Failed needs a reason, sent as the status `note`.
-- **UI**: big touch targets (64 px+), high contrast, English + Hinglish labels ("Picked up / Utha liya"). Every data screen has loading, empty and error-with-retry states.
+- **UI**: big touch targets (64 px+), high contrast, simple English only (no Hindi or Hinglish text). Every data screen has loading, empty and error-with-retry states.
 - **Offline**: a banner from `expo-network`, and status actions are blocked with a message. The offline outbox comes in Phase 5.
 
 ## Background GPS conventions (decided in Phase 2B)

@@ -16,6 +16,6 @@ export async function openDirections(order: Order): Promise<void> {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('Could not open Maps / Maps khul nahi raha', url);
+    Alert.alert('Could not open Maps', url);
   }
 }

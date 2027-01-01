@@ -4,9 +4,9 @@ import { colors, font, RADIUS, TOUCH } from '@/lib/theme';
 type Variant = 'primary' | 'success' | 'danger' | 'neutral';
 
 interface BigButtonProps {
-  /** English label, e.g. "Picked up". */
+  /** What the button does, e.g. "Picked up". */
   label: string;
-  /** Hindi (Hinglish) label shown under it, e.g. "Utha liya". */
+  /** Smaller text under the label, e.g. "Opens Google Maps". */
   hint?: string;
   onPress: () => void;
   variant?: Variant;

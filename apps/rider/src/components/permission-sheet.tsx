@@ -17,11 +17,10 @@ interface Copy {
 
 const COPY: Record<PermissionSheetKind, Copy> = {
   'explain-background': {
-    title: 'One more step: "Allow all the time"\nEk aur step: "Allow all the time"',
+    title: 'One more step: "Allow all the time"',
     lines: [
       'While you are on duty, your shop sees where you are, even when the screen is locked or you use another app.',
       'For this, Android needs location set to "Allow all the time".',
-      'Duty par hote hue, phone lock ho ya doosra app khula ho, tab bhi dukaan aapki location dekh sakti hai.',
       'Location only goes out while you are on duty. Stop duty and it stops.',
     ],
     steps: [
@@ -31,13 +30,13 @@ const COPY: Record<PermissionSheetKind, Copy> = {
     ],
   },
   'foreground-denied': {
-    title: 'Location is needed\nLocation chahiye',
+    title: 'Location is needed',
     lines: [
       'RouteKart needs your location to start duty. Tap "Try again" and choose "While using the app".',
     ],
   },
   'foreground-blocked': {
-    title: 'Location is turned off for RouteKart\nRouteKart ki location band hai',
+    title: 'Location is turned off for RouteKart',
     lines: ['Turn it on in Settings, then come back and tap "Try again".'],
     steps: [
       'Tap "Open settings".',
@@ -46,11 +45,8 @@ const COPY: Record<PermissionSheetKind, Copy> = {
     ],
   },
   'background-denied': {
-    title: '"Allow all the time" is not on\n"Allow all the time" on nahi hai',
-    lines: [
-      'Without it, tracking stops when the screen locks, and your shop cannot see you.',
-      'Iske bina screen lock hote hi tracking ruk jaati hai.',
-    ],
+    title: '"Allow all the time" is not on',
+    lines: ['Without it, tracking stops when the screen locks, and your shop cannot see you.'],
     steps: [
       'Tap "Open settings".',
       'Tap "Permissions", then "Location".',
@@ -58,7 +54,7 @@ const COPY: Record<PermissionSheetKind, Copy> = {
     ],
   },
   'gps-off': {
-    title: 'Location (GPS) is off\nPhone ki location band hai',
+    title: 'Location (GPS) is off',
     lines: ['Swipe down from the top of the screen and turn on "Location", then tap "Try again".'],
   },
 };
@@ -94,19 +90,14 @@ export function PermissionSheet({ kind, onContinue, onCancel }: PermissionSheetP
           </View>
         ) : null}
         {needsSettings ? (
-          <BigButton
-            label="Open settings"
-            hint="Settings kholo"
-            onPress={() => void Linking.openSettings()}
-          />
+          <BigButton label="Open settings" onPress={() => void Linking.openSettings()} />
         ) : null}
         <BigButton
           label={kind === 'explain-background' ? 'Continue' : 'Try again'}
-          hint={kind === 'explain-background' ? 'Aage badho' : 'Dobara try karo'}
           variant={needsSettings ? 'neutral' : 'primary'}
           onPress={onContinue}
         />
-        <BigButton label="Not now" hint="Abhi nahi" variant="neutral" onPress={onCancel} />
+        <BigButton label="Not now" variant="neutral" onPress={onCancel} />
       </ScrollView>
     </Modal>
   );

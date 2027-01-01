@@ -26,7 +26,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
  */
 export async function currentPosition(): Promise<Position> {
   if ((await requestForegroundLocation()) !== 'granted')
-    throw noLocation('Allow location to deliver.\nDeliver karne ke liye location allow karo.');
+    throw noLocation('Allow location to deliver.');
 
   const fresh = await withTimeout(
     Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null),
@@ -35,9 +35,6 @@ export async function currentPosition(): Promise<Position> {
   const fix =
     fresh ??
     (await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS }).catch(() => null));
-  if (!fix)
-    throw noLocation(
-      'Could not get your location. Switch on GPS and try again.\nGPS on karke dobara try karo.',
-    );
+  if (!fix) throw noLocation('Could not get your location. Switch on GPS and try again.');
   return { lat: fix.coords.latitude, lng: fix.coords.longitude };
 }

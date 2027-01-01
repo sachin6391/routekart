@@ -12,42 +12,32 @@ export default function ProfileScreen() {
   const router = useRouter();
 
   const confirmLogout = () =>
-    Alert.alert(
-      'Log out? / Logout karna hai?',
-      'Duty stops, and you will need your password to log in again.',
-      [
-        { text: 'No / Nahi', style: 'cancel' },
-        {
-          text: 'Log out',
-          style: 'destructive',
-          onPress: () => {
-            setBusy(true);
-            void logout();
-          },
+    Alert.alert('Log out?', 'Duty stops, and you will need your password to log in again.', [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Log out',
+        style: 'destructive',
+        onPress: () => {
+          setBusy(true);
+          void logout();
         },
-      ],
-    );
+      },
+    ]);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.card}>
-        <Row label="Name / Naam" value={user.name} />
-        <Row label="Phone / Phone" value={user.phone} />
-        <Row label="Shop / Dukaan" value={business.name} />
+        <Row label="Name" value={user.name} />
+        <Row label="Phone" value={user.phone} />
+        <Row label="Shop" value={business.name} />
       </View>
       <BigButton
         label="Phone settings help"
-        hint="Tracking band ho jaaye to"
+        hint="If tracking stops"
         variant="neutral"
         onPress={() => router.push('/phone-help')}
       />
-      <BigButton
-        label="Log out"
-        hint="Logout karo"
-        variant="danger"
-        onPress={confirmLogout}
-        loading={busy}
-      />
+      <BigButton label="Log out" variant="danger" onPress={confirmLogout} loading={busy} />
     </ScrollView>
   );
 }

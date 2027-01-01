@@ -39,8 +39,8 @@ function buildSections(orders: Order[], route: RiderRoute | undefined) {
     .filter((o) => DONE.includes(o.status))
     .map((order) => ({ order, stop: null }));
   return [
-    { key: 'route', title: 'Route / Raasta', data: active },
-    { key: 'done', title: 'Done today / Ho gaya', data: done },
+    { key: 'route', title: 'Route', data: active },
+    { key: 'done', title: 'Done today', data: done },
   ];
 }
 
@@ -79,9 +79,7 @@ export default function TodayScreen() {
         </Text>
       )}
       renderSectionFooter={({ section }) =>
-        section.data.length === 0 ? (
-          <Text style={styles.empty}>Nothing here / Kuch nahi</Text>
-        ) : null
+        section.data.length === 0 ? <Text style={styles.empty}>Nothing here</Text> : null
       }
       renderItem={({ item }) => (
         <OrderCard
@@ -94,10 +92,7 @@ export default function TodayScreen() {
         <>
           <DutyCard />
           {data.length === 0 ? (
-            <Text style={styles.noOrders}>
-              No orders for you yet. Pull down to refresh.{'\n'}Abhi koi order nahi. Neeche kheench
-              kar refresh karo.
-            </Text>
+            <Text style={styles.noOrders}>No orders for you yet. Pull down to refresh.</Text>
           ) : null}
           {next ? (
             <NextStop
@@ -128,26 +123,24 @@ function NextStop({
   const { order, stop } = item;
   return (
     <View style={styles.next}>
-      <Text style={styles.nextTitle}>
-        {stop ? `Next: stop ${stop.seq} / Agla stop ${stop.seq}` : 'Next / Agla'}
-      </Text>
+      <Text style={styles.nextTitle}>{stop ? `Next: stop ${stop.seq}` : 'Next'}</Text>
       <Text style={styles.name}>
         #{order.orderNo} · {order.customer.name}
       </Text>
       {route && route.stops.length > 0 ? (
         <Text style={styles.summary}>
           {route.stops.length} stops · {route.totalDistanceKm} km · ~{route.totalMinutes} min
-          {route.distanceSource === 'estimate' ? ' (approx / andaaza)' : ''}
+          {route.distanceSource === 'estimate' ? ' (approx)' : ''}
         </Text>
       ) : null}
       {routeFailed ? (
         <Text style={styles.summary} onPress={onRetry}>
-          Route not loaded. Tap to retry. / Route nahi aaya, dobara try karo.
+          Route not loaded. Tap to retry.
         </Text>
       ) : null}
       <BigButton
         label={stop ? `Navigate to stop ${stop.seq}` : 'Navigate'}
-        hint="Raasta dikhao (Google Maps)"
+        hint="Opens Google Maps"
         onPress={() => void openDirections(order)}
       />
     </View>
@@ -196,7 +189,7 @@ function OrderCard({
         {order.paymentMode === 'COD' ? (
           <CodBadge amount={formatPaise(order.amount)} />
         ) : (
-          <Text style={styles.paid}>Paid / Paisa mil gaya</Text>
+          <Text style={styles.paid}>Paid</Text>
         )}
       </View>
     </Pressable>

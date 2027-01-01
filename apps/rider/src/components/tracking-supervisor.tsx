@@ -21,7 +21,7 @@ export function TrackingSupervisor() {
       const result = await resumeDutyIfNeeded().catch(() => 'running' as const);
       if (result === 'permission-lost') {
         Alert.alert(
-          'Duty stopped / Duty band ho gayi',
+          'Duty stopped',
           'Location "Allow all the time" was turned off, so duty stopped. Start duty again.',
         );
       }
