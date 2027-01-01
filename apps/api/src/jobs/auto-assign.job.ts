@@ -1,6 +1,7 @@
 import { Queue, Worker } from 'bullmq';
 import { createRedisConnection } from '../config/redis';
 import { logger } from '../lib/logger';
+import { addWithoutBlocking } from '../lib/queue';
 import {
   AUTO_ASSIGN_ATTEMPTS,
   AUTO_ASSIGN_RETRY_MS,
@@ -27,18 +28,19 @@ export interface AutoAssignJobHandle {
  * flagged needsManualAssign. One job per order (the job id is the order id).
  */
 export async function startAutoAssignJob(): Promise<AutoAssignJobHandle> {
-  const queue = new Queue<AutoAssignJob>(QUEUE, {
-    connection: createRedisConnection('auto-assign-queue'),
-  });
-  setAutoAssignQueue(async (job) => {
-    await queue.add('assign', job, {
-      jobId: `order-${job.orderId}`,
-      attempts: AUTO_ASSIGN_ATTEMPTS,
-      backoff: { type: 'fixed', delay: AUTO_ASSIGN_RETRY_MS },
-      removeOnComplete: true,
-      removeOnFail: { age: 24 * 60 * 60 },
-    });
-  });
+  const connection = createRedisConnection('auto-assign-queue');
+  const queue = new Queue<AutoAssignJob>(QUEUE, { connection });
+  setAutoAssignQueue((job) =>
+    addWithoutBlocking(connection, `auto-assign of order ${job.orderId}`, () =>
+      queue.add('assign', job, {
+        jobId: `order-${job.orderId}`,
+        attempts: AUTO_ASSIGN_ATTEMPTS,
+        backoff: { type: 'fixed', delay: AUTO_ASSIGN_RETRY_MS },
+        removeOnComplete: true,
+        removeOnFail: { age: 24 * 60 * 60 },
+      }),
+    ),
+  );
 
   const worker = new Worker<AutoAssignJob>(
     QUEUE,

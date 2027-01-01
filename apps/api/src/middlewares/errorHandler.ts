@@ -2,7 +2,7 @@ import { InvalidTransitionError } from '@routekart/shared';
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
-import { AppError } from '../lib/errors';
+import { AppError, serviceUnavailable } from '../lib/errors';
 import { logger } from '../lib/logger';
 
 interface ErrorBody {
@@ -23,7 +23,19 @@ function isDuplicateKeyError(
   return typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 11000;
 }
 
+/** Redis went away while a command was running (ioredis has no common error class for these). */
+function isRedisDownError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return (
+    err.name === 'MaxRetriesPerRequestError' ||
+    err.message === 'Command timed out' ||
+    err.message === 'Connection is closed.' ||
+    err.message.startsWith("Stream isn't writeable")
+  );
+}
+
 function toErrorBody(err: unknown): ErrorBody {
+  if (isRedisDownError(err)) return toErrorBody(serviceUnavailable());
   if (err instanceof AppError) {
     return { status: err.status, code: err.code, message: err.message, details: err.details };
   }

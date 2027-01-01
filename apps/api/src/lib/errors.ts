@@ -22,5 +22,10 @@ export const forbidden = (message = 'You do not have permission to do this'): Ap
 export const notFound = (what: string): AppError =>
   new AppError(404, 'NOT_FOUND', `${what} not found`);
 
+/** A dependency (Redis) is down. Clients may try again later. */
+export const serviceUnavailable = (
+  message = 'Live features are not available right now. Try again in a minute.',
+): AppError => new AppError(503, 'SERVICE_UNAVAILABLE', message);
+
 export const conflict = (code: string, message: string): AppError =>
   new AppError(409, code, message);

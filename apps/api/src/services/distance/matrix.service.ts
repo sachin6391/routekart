@@ -61,9 +61,11 @@ async function isPaused(): Promise<boolean> {
 
 async function pause(seconds: number): Promise<void> {
   if (seconds <= 0) return;
-  await getRedis()
-    .set(PAUSE_KEY, '1', 'EX', seconds)
-    .catch(() => undefined);
+  try {
+    await getRedis().set(PAUSE_KEY, '1', 'EX', seconds);
+  } catch {
+    // without the pause the provider is simply tried again
+  }
 }
 
 async function fromPrimary(provider: DistanceProvider, points: LatLng[]) {

@@ -1,6 +1,7 @@
 import { Queue, Worker } from 'bullmq';
 import { createRedisConnection } from '../config/redis';
 import { logger } from '../lib/logger';
+import { addWithoutBlocking } from '../lib/queue';
 import { computeRoute, setRouteQueue } from '../services/route.service';
 
 const QUEUE = 'routes';
@@ -21,24 +22,27 @@ export interface RoutesJobHandle {
  * rider and pushes it back 30 s on every new change, so a burst of changes costs one compute.
  */
 export async function startRoutesJob(): Promise<RoutesJobHandle> {
-  const queue = new Queue<RouteJob>(QUEUE, { connection: createRedisConnection('routes-queue') });
-  setRouteQueue(async (businessId, riderId) => {
-    await queue.add(
-      'recompute',
-      { businessId, riderId },
-      {
-        delay: ROUTE_DEBOUNCE_MS,
-        deduplication: {
-          id: `route-${riderId}`,
-          ttl: ROUTE_DEBOUNCE_MS,
-          extend: true,
-          replace: true,
+  const connection = createRedisConnection('routes-queue');
+  const queue = new Queue<RouteJob>(QUEUE, { connection });
+  setRouteQueue((businessId, riderId) =>
+    addWithoutBlocking(connection, `route recompute for rider ${riderId}`, () =>
+      queue.add(
+        'recompute',
+        { businessId, riderId },
+        {
+          delay: ROUTE_DEBOUNCE_MS,
+          deduplication: {
+            id: `route-${riderId}`,
+            ttl: ROUTE_DEBOUNCE_MS,
+            extend: true,
+            replace: true,
+          },
+          removeOnComplete: true,
+          removeOnFail: true,
         },
-        removeOnComplete: true,
-        removeOnFail: true,
-      },
-    );
-  });
+      ),
+    ),
+  );
 
   const worker = new Worker<RouteJob>(
     QUEUE,

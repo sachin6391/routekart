@@ -7,6 +7,7 @@ import type { OrderDocument } from '../models/order.model';
 import * as liveStore from './live-store';
 import { queueNotification } from './notification.service';
 import { queueRouteRecompute } from './route.service';
+import { markLiveOutOfDate } from './rider-live.service';
 import { buildPublicTracking } from './tracking.service';
 
 /**
@@ -25,13 +26,18 @@ function destinationOf(order: OrderDocument): liveStore.Delivery['destination'] 
 async function syncDeliveryCache(order: OrderDocument, from: OrderStatus): Promise<void> {
   const riderId = order.riderId?.toString();
   if (!riderId) return;
-  if (order.status === 'OUT_FOR_DELIVERY') {
-    await liveStore.addDelivery(riderId, {
-      orderId: order.id as string,
-      destination: destinationOf(order),
-    });
-  } else if (from === 'OUT_FOR_DELIVERY') {
-    await liveStore.removeDelivery(riderId, order.id as string);
+  try {
+    if (order.status === 'OUT_FOR_DELIVERY') {
+      await liveStore.addDelivery(riderId, {
+        orderId: order.id as string,
+        destination: destinationOf(order),
+      });
+    } else if (from === 'OUT_FOR_DELIVERY') {
+      await liveStore.removeDelivery(riderId, order.id as string);
+    }
+  } catch (err) {
+    markLiveOutOfDate(riderId);
+    throw err;
   }
 }
 

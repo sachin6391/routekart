@@ -41,5 +41,6 @@ export function createTestRedis(): Redis {
       return rows.sort((a, b) => a[1] - b[1]).map(([m, km]) => [m, km.toFixed(4)]);
     },
   };
-  return Object.assign(redis, geo);
+  // ioredis-mock has no status; getRedis() needs 'ready'. Tests set another one to play an outage.
+  return Object.assign(redis, geo, { status: 'ready' as const });
 }

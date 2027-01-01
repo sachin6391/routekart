@@ -1,4 +1,5 @@
 import type { RiderStatus } from '@routekart/shared';
+import { logger } from '../lib/logger';
 import { RiderModel, UserModel } from '../models';
 import * as liveStore from './live-store';
 import { findRiderForUser } from './rider.service';
@@ -20,7 +21,12 @@ export async function startDuty(businessId: string, userId: string): Promise<Dut
   const user = await UserModel.findOne({ _id: userId, businessId });
   await setStatus(businessId, riderId, 'available');
   await publishRiderStatus(businessId, riderId, 'available', user?.name);
-  await liveStore.markActive(businessId, riderId, Date.now());
+  try {
+    await liveStore.markActive(businessId, riderId, Date.now());
+  } catch (err) {
+    // Redis is down: the first ping after it is back puts the rider on the list.
+    logger.error({ err }, `[duty] could not watch rider ${riderId} for missing pings`);
+  }
   return { riderId, status: 'available' };
 }
 

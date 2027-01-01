@@ -70,6 +70,11 @@ export async function readLive(riderId: string): Promise<LiveState | null> {
   return parseState(await getRedis().hgetall(riderKey(riderId)));
 }
 
+/** Like readLive, but null when Redis is down, for callers that can fall back to MongoDB. */
+export async function readLiveOrNull(riderId: string): Promise<LiveState | null> {
+  return readLive(riderId).catch(() => null);
+}
+
 /** Live state for many riders, in the same order (null where Redis has none). */
 export async function readLiveMany(riderIds: string[]): Promise<(LiveState | null)[]> {
   if (riderIds.length === 0) return [];

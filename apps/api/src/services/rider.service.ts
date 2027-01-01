@@ -133,7 +133,10 @@ export async function listLiveRiders(businessId: string): Promise<RiderLive[]> {
   const riders = await RiderModel.find({ businessId }).sort({ createdAt: 1 });
   const users = await UserModel.find({ businessId, _id: { $in: riders.map((r) => r.userId) } });
   const usersById = new Map(users.map((u) => [u.id as string, u]));
-  const live = await liveStore.readLiveMany(riders.map((r) => r.id as string));
+  // While Redis is down the map still shows the last location saved in MongoDB.
+  const live = await liveStore
+    .readLiveMany(riders.map((r) => r.id as string))
+    .catch((): (LiveState | null)[] => []);
   return riders.map((r, i) =>
     toRiderLive(
       r,

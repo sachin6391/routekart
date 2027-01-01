@@ -1,6 +1,7 @@
 import { Queue, Worker } from 'bullmq';
 import { createRedisConnection } from '../config/redis';
 import { logger } from '../lib/logger';
+import { addWithoutBlocking } from '../lib/queue';
 import {
   sendNotification,
   setNotificationQueue,
@@ -19,17 +20,18 @@ export interface NotificationsJob {
  * failed ones after a day.
  */
 export async function startNotificationsJob(): Promise<NotificationsJob> {
-  const queue = new Queue<NotificationJob>(QUEUE, {
-    connection: createRedisConnection('notify-queue'),
-  });
-  setNotificationQueue(async (job) => {
-    await queue.add(job.kind, job, {
-      attempts: 3,
-      backoff: { type: 'exponential', delay: 5_000 },
-      removeOnComplete: true,
-      removeOnFail: { age: 24 * 60 * 60 },
-    });
-  });
+  const connection = createRedisConnection('notify-queue');
+  const queue = new Queue<NotificationJob>(QUEUE, { connection });
+  setNotificationQueue((job) =>
+    addWithoutBlocking(connection, `${job.kind} SMS for ${job.orderNo}`, () =>
+      queue.add(job.kind, job, {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5_000 },
+        removeOnComplete: true,
+        removeOnFail: { age: 24 * 60 * 60 },
+      }),
+    ),
+  );
 
   const worker = new Worker<NotificationJob>(QUEUE, (job) => sendNotification(job.data), {
     connection: createRedisConnection('notify-worker'),

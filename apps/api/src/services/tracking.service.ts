@@ -42,13 +42,13 @@ async function riderFirstName(order: OrderDocument, rider: RiderDocument | null)
   return { firstName: firstName(user?.name) };
 }
 
-/** Latest position from Redis; MongoDB's lastLocation (at most 30 s old) if Redis has none. */
+/** Latest position from Redis; MongoDB's lastLocation (at most 30 s old) if Redis has none or is down. */
 async function riderLocation(
   order: OrderDocument,
   rider: RiderDocument | null,
 ): Promise<PublicTracking['riderLocation']> {
   if (order.status !== 'OUT_FOR_DELIVERY' || !rider) return null;
-  const live = await liveStore.readLive(rider.id as string);
+  const live = await liveStore.readLiveOrNull(rider.id as string);
   if (
     live &&
     live.businessId === order.businessId.toString() &&

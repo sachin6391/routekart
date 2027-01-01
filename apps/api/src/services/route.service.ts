@@ -75,7 +75,7 @@ async function startPoint(
   const [shopLng, shopLat] = business?.location?.coordinates ?? [0, 0];
   const shop = { lat: shopLat ?? 0, lng: shopLng ?? 0, kind: 'shop' as const };
   if (!orders.some((o) => ON_THE_ROAD.includes(o.status))) return shop;
-  const live = await liveStore.readLive(riderId);
+  const live = await liveStore.readLiveOrNull(riderId);
   if (live && live.businessId === businessId && live.lat !== undefined && live.lng !== undefined)
     return { lat: live.lat, lng: live.lng, kind: 'rider' };
   return shop;
