@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import type { TrackingMode } from './adaptive';
+import { isWatching, startWatch, stopWatch, USE_FOREGROUND_WATCH } from './expo-go-updates';
 
 export const LOCATION_TASK = 'routekart-background-location';
 
@@ -32,6 +33,7 @@ const MODE_OPTIONS: Record<TrackingMode, Location.LocationTaskOptions> = {
  * Called on duty start and only when the mode changes, never on every ping.
  */
 export async function startLocationUpdates(mode: TrackingMode): Promise<void> {
+  if (USE_FOREGROUND_WATCH) return startWatch(MODE_OPTIONS[mode]);
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
     ...MODE_OPTIONS[mode],
     foregroundService: FOREGROUND_SERVICE,
@@ -42,10 +44,12 @@ export async function startLocationUpdates(mode: TrackingMode): Promise<void> {
 }
 
 export async function isUpdating(): Promise<boolean> {
+  if (USE_FOREGROUND_WATCH) return isWatching();
   if (!(await TaskManager.isTaskRegisteredAsync(LOCATION_TASK))) return false;
   return Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
 }
 
 export async function stopLocationUpdates(): Promise<void> {
+  if (USE_FOREGROUND_WATCH) return stopWatch();
   if (await isUpdating()) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
 }

@@ -71,7 +71,7 @@ middlewares/  auth, validation, error handling
 
 ## Rider app conventions (decided in Phase 1C)
 
-- **Expo SDK 58 + Expo Router**, run as a development build (expo-dev-client, built with EAS) since Phase 2B; Expo Go cannot do background location. pnpm's default isolated install works with Metro (SDK 52+ configures monorepos itself), so there is no `metro.config.js` and no `node-linker=hoisted`. Keep exactly one React version in `apps/rider`.
+- **Expo SDK 58 + Expo Router**, run as a development build (expo-dev-client, built with EAS) since Phase 2B; Expo Go cannot do background location. For quick tries in Expo Go on Android, `src/lib/tracking/expo-go-updates.ts` watches location only while the app is open. pnpm's default isolated install works with Metro (SDK 52+ configures monorepos itself), so there is no `metro.config.js` and no `node-linker=hoisted`. Keep exactly one React version in `apps/rider`.
 - **API URL** from `EXPO_PUBLIC_API_URL` in `apps/rider/.env`: the laptop's LAN IP (e.g. `http://192.168.1.10:4000`), never `localhost`. Restart Metro after changing it.
 - **Tokens** in `expo-secure-store` (`src/lib/token-store.ts`), never AsyncStorage. One client, `apiFetch` (`src/lib/api-client.ts`): refresh once on 401, shared refresh promise, a network error never logs the rider out.
 - **Only role `rider`** may stay logged in; any other role is logged out with a clear message.

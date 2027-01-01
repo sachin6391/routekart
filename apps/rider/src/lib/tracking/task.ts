@@ -4,6 +4,7 @@ import type { LocationObject } from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { errorMessage } from '../api-error';
 import { step, type Fix } from './adaptive';
+import { onWatchedLocations } from './expo-go-updates';
 import { LOCATION_TASK, startLocationUpdates, stopLocationUpdates } from './location-updates';
 import { queueAndSend } from './sender';
 import { loadTracking, updateTracking } from './tracking-store';
@@ -68,14 +69,20 @@ export async function handleLocations(locations: LocationObject[]): Promise<void
   await queueAndSend(result.send.map((fix) => toPing(fix, battery)));
 }
 
+async function handleSafely(locations: LocationObject[]): Promise<void> {
+  try {
+    await handleLocations(locations);
+  } catch (err) {
+    await updateTracking({ lastError: errorMessage(err) }).catch(() => undefined);
+  }
+}
+
 TaskManager.defineTask<{ locations: LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
   if (error) {
     await updateTracking({ lastError: error.message });
     return;
   }
-  try {
-    await handleLocations(data.locations);
-  } catch (err) {
-    await updateTracking({ lastError: errorMessage(err) }).catch(() => undefined);
-  }
+  await handleSafely(data.locations);
 });
+
+onWatchedLocations((locations) => void handleSafely(locations));
